@@ -1,14 +1,17 @@
 import cors from "cors";
 import express, { type Application, type Request, type Response } from "express";
+import type { Database } from "./config/database";
 import { MetricsService } from "./config/metrics";
 import { requestIdMiddleware } from "./middlewares/request-id.middleware";
 
 export class App {
   private readonly app: Application;
   private readonly metricsService: MetricsService;
+  private readonly database: Database;
 
-  constructor() {
+  constructor(database: Database) {
     this.app = express();
+    this.database = database;
     this.metricsService = new MetricsService("identity-service");
     this.configureMiddlewares();
     this.configureRoutes();
@@ -22,11 +25,15 @@ export class App {
   }
 
   private configureRoutes(): void {
-    this.app.get("/health", (_req: Request, res: Response) => {
-      res.status(200).json({
-        success: true,
+    this.app.get("/health", async (_req: Request, res: Response) => {
+      const dbHealthy = await this.database.isHealthy();
+      const statusCode = dbHealthy ? 200 : 503;
+
+      res.status(statusCode).json({
+        success: dbHealthy,
         service: "identity-service",
-        status: "ok",
+        status: dbHealthy ? "ok" : "degraded",
+        database: dbHealthy ? "connected" : "disconnected",
         timestamp: new Date().toISOString(),
       });
     });
