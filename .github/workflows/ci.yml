@@ -1,0 +1,52 @@
+name: Cooksy CI
+
+on:
+  push:
+    branches: ["main", "develop", "feature/**", "fix/**", "chore/**"]
+  pull_request:
+    branches: ["main", "develop"]
+
+jobs:
+  quality-checks:
+    name: Branch, Commitlint, Lint & TypeCheck
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate branch name
+        run: |
+          BRANCH_NAME="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          echo "Checking branch: $BRANCH_NAME"
+          if ! echo "$BRANCH_NAME" | grep -Eq "^(main|develop|(feature|fix|hotfix|chore|docs|refactor)\/[a-z]+(-[a-z]+)*)$"; then
+            echo "::error::Invalid branch name '$BRANCH_NAME'. Expected e.g. feature/identity-setup"
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install root tools
+        run: npm ci
+
+      - name: Install identity-service dependencies
+        run: npm --prefix services/identity-service ci
+
+      - name: Validate commit messages
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            npx commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
+          else
+            npx commitlint --from HEAD~1 --to HEAD --verbose || npx commitlint --from HEAD --to HEAD --verbose
+          fi
+
+      - name: Run Biome lint check
+        run: npm --prefix services/identity-service run lint
+
+      - name: Run TypeScript typecheck
+        run: npm --prefix services/identity-service run typecheck

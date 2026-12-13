@@ -1,0 +1,13 @@
+branch_name=$(git rev-parse --abbrev-ref HEAD)
+valid_regex="^(main|develop|(feature|fix|hotfix|chore|docs|refactor)\/[a-z]+(-[a-z]+)*)$"
+
+if ! echo "$branch_name" | grep -Eq "$valid_regex"; then
+  echo ""
+  echo "Invalid branch name: '$branch_name'"
+  echo "Allowed examples: main, develop, feature/identity-setup, fix/otp-expiry"
+  exit 1
+fi
+
+echo "Running Biome lint and TypeScript typecheck before push..."
+npm --prefix services/identity-service run lint
+npm --prefix services/identity-service run typecheck
