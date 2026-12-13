@@ -1,11 +1,15 @@
 import cors from "cors";
 import express, { type Application, type Request, type Response } from "express";
+import { MetricsService } from "./config/metrics";
+import { requestIdMiddleware } from "./middlewares/request-id.middleware";
 
 export class App {
   private readonly app: Application;
+  private readonly metricsService: MetricsService;
 
   constructor() {
     this.app = express();
+    this.metricsService = new MetricsService("identity-service");
     this.configureMiddlewares();
     this.configureRoutes();
   }
@@ -13,6 +17,8 @@ export class App {
   private configureMiddlewares(): void {
     this.app.use(cors());
     this.app.use(express.json());
+    this.app.use(requestIdMiddleware);
+    this.app.use(this.metricsService.trackRequest);
   }
 
   private configureRoutes(): void {
@@ -24,6 +30,8 @@ export class App {
         timestamp: new Date().toISOString(),
       });
     });
+
+    this.app.get("/metrics", this.metricsService.getMetricsHandler);
   }
 
   public getInstance(): Application {

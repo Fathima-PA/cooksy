@@ -1,11 +1,9 @@
-import dotenv from "dotenv";
 import { App } from "./app";
+import { env } from "./config/env";
+import { logger } from "./config/logger";
 
-dotenv.config();
-
-const PORT = Number(process.env.PORT) || 4001;
 const appInstance = new App().getInstance();
 
-appInstance.listen(PORT, () => {
-  console.log(`Identity Service running on http://localhost:${PORT}`);
+appInstance.listen(env.port, () => {
+  logger.info(`Identity Service running on http://localhost:${env.port}`);
 });
