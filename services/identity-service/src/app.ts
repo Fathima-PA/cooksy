@@ -4,12 +4,18 @@ import type { Database } from "./config/database";
 import { logger } from "./config/logger";
 import { MetricsService } from "./config/metrics";
 import { errorMiddleware } from "./middlewares/error.middleware";
+import { createKeycloakAdminMiddleware } from "./middlewares/keycloak-admin.middleware";
 import { requestIdMiddleware } from "./middlewares/request-id.middleware";
+import { AdminController } from "./modules/admin/admin.controller";
+import { createAdminRouter } from "./modules/admin/admin.routes";
+import { AdminService } from "./modules/admin/admin.service";
+import { PrismaAdminRepository } from "./modules/admin/prisma-admin.repository";
 import { AuthController } from "./modules/auth/auth.controller";
 import { createAuthRouter } from "./modules/auth/auth.routes";
 import { AuthService } from "./modules/auth/auth.service";
 import { PrismaAuthRepository } from "./modules/auth/prisma-auth.repository";
 import { PrismaOtpRepository } from "./modules/auth/prisma-otp.repository";
+import { KeycloakAuthService } from "./utils/keycloak-auth.service";
 import { CryptoOtpManager } from "./utils/otp-manager";
 import { DevConsoleOtpSender } from "./utils/otp-sender";
 import { BcryptPasswordHasher } from "./utils/password-hasher";
@@ -53,25 +59,29 @@ export class App {
     this.app.get("/metrics", this.metricsService.getMetricsHandler);
 
     const prismaClient = this.database.getClient();
+
+    // Auth module
     const authRepository = new PrismaAuthRepository(prismaClient);
     const otpRepository = new PrismaOtpRepository(prismaClient);
-    const passwordHasher = new BcryptPasswordHasher();
-    const tokenManager = new JwtTokenManager();
-    const otpManager = new CryptoOtpManager();
-    const otpSender = new DevConsoleOtpSender(logger);
-
     const authService = new AuthService(
       authRepository,
       otpRepository,
-      passwordHasher,
-      tokenManager,
-      otpManager,
-      otpSender,
+      new BcryptPasswordHasher(),
+      new JwtTokenManager(),
+      new CryptoOtpManager(),
+      new DevConsoleOtpSender(logger),
       logger,
     );
     const authController = new AuthController(authService);
-
     this.app.use("/api/v1/auth", createAuthRouter(authController));
+
+    // Admin module (Keycloak OIDC + JWKS)
+    const adminRepository = new PrismaAdminRepository(prismaClient);
+    const keycloakAuthService = new KeycloakAuthService();
+    const adminService = new AdminService(adminRepository, keycloakAuthService, logger);
+    const adminController = new AdminController(adminService);
+    const requireKeycloakAdmin = createKeycloakAdminMiddleware(keycloakAuthService);
+    this.app.use("/api/v1/admin", createAdminRouter(adminController, requireKeycloakAdmin));
   }
 
   private configureErrorHandling(): void {

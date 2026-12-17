@@ -1,0 +1,48 @@
+{
+  "realm": "cooksy",
+  "enabled": true,
+  "displayName": "Cooksy Admin IAM",
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Cooksy platform administrator"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "cooksy-admin-client",
+      "name": "Cooksy Admin Client",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": ["+"]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin@cooksy.local",
+      "email": "admin@cooksy.local",
+      "firstName": "Cooksy",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Admin@123456",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}

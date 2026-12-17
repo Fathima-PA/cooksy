@@ -20,6 +20,9 @@ export interface AppConfig {
   jwtRefreshTtlSeconds: number;
   otpExpiresSeconds: number;
   otpResendCooldownSeconds: number;
+  keycloakBaseUrl: string;
+  keycloakRealm: string;
+  keycloakClientId: string;
   cloudWatchEnabled: boolean;
   cloudWatchLogGroup: string;
   awsRegion: string;
@@ -35,6 +38,9 @@ export const env: AppConfig = {
   jwtRefreshTtlSeconds: Number(process.env.JWT_REFRESH_TTL_SECONDS) || 604800,
   otpExpiresSeconds: Number(process.env.OTP_EXPIRES_SECONDS) || 600,
   otpResendCooldownSeconds: Number(process.env.OTP_RESEND_COOLDOWN_SECONDS) || 60,
+  keycloakBaseUrl: process.env.KEYCLOAK_BASE_URL ?? "http://localhost:8080",
+  keycloakRealm: process.env.KEYCLOAK_REALM ?? "cooksy",
+  keycloakClientId: process.env.KEYCLOAK_CLIENT_ID ?? "cooksy-admin-client",
   cloudWatchEnabled: process.env.CLOUDWATCH_ENABLED === "true",
   cloudWatchLogGroup: process.env.CLOUDWATCH_LOG_GROUP ?? "/cooksy/identity-service",
   awsRegion: process.env.AWS_REGION ?? "ap-south-1",
