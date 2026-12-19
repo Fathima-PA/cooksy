@@ -3,11 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+      "dev": "concurrently -i -n gateway,identity,frontend -c yellow,green,cyan \"npm --prefix gateway run dev\" \"npm --prefix services/identity-service run dev\" \"npm --prefix frontend run dev\"",
+    "lint": "npm --prefix gateway run lint && npm --prefix services/identity-service run lint && npm --prefix frontend run lint"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.1",
     "@commitlint/config-conventional": "^19.6.1",
+    "concurrently": "^9.1.2",
     "husky": "^9.1.7"
   }
 }

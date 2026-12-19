@@ -1,0 +1,83 @@
+import forms from "@tailwindcss/forms";
+
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        "forest-green": "#245C43",
+        "fresh-green": "#8BBF79",
+        "warm-cream": "#F7F6EF",
+        "soft-orange": "#F2A65A",
+        "dark-charcoal": "#242824",
+        primary: "#245C43",
+        "on-primary": "#FFFFFF",
+        "primary-hover": "#165038",
+        "primary-container": "#B5F0CF",
+        "on-primary-container": "#002113",
+        secondary: "#8BBF79",
+        "on-secondary": "#022100",
+        "secondary-container": "#CBFFB7",
+        "on-secondary-container": "#093903",
+        accent: "#F2A65A",
+        "on-accent": "#2D1600",
+        "accent-container": "#FFEEE1",
+        "on-accent-container": "#4B2800",
+        surface: "#F7F6EF",
+        "on-surface": "#242824",
+        "on-surface-muted": "#58605A",
+        "surface-card": "#FFFFFF",
+        "on-surface-card": "#242824",
+        "surface-subtle": "#F2F1EA",
+        outline: "#8A938C",
+        "outline-variant": "#DCE5DD",
+        error: "#BA1A1A",
+        "on-error": "#FFFFFF",
+        "error-container": "#FFDAD6",
+        "on-error-container": "#410002",
+      },
+      borderRadius: {
+        sm: "6px",
+        DEFAULT: "10px",
+        md: "12px",
+        lg: "16px",
+        xl: "24px",
+        full: "9999px",
+      },
+      fontFamily: {
+        display: ['"Poppins"', "sans-serif"],
+        headline: ['"Poppins"', "sans-serif"],
+        title: ['"Poppins"', "sans-serif"],
+        body: ['"Inter"', "sans-serif"],
+        label: ['"Inter"', "sans-serif"],
+      },
+      fontSize: {
+        "display-xl": ["72px", { lineHeight: "76px", letterSpacing: "-2px", fontWeight: "700" }],
+        "display-xl-mobile": [
+          "32px",
+          { lineHeight: "36px", letterSpacing: "-0.5px", fontWeight: "700" },
+        ],
+        "headline-lg": [
+          "32px",
+          { lineHeight: "40px", letterSpacing: "-0.25px", fontWeight: "600" },
+        ],
+        "headline-md": [
+          "24px",
+          { lineHeight: "32px", letterSpacing: "-0.15px", fontWeight: "600" },
+        ],
+        "title-md": ["18px", { lineHeight: "26px", letterSpacing: "0px", fontWeight: "600" }],
+        "body-lg": ["16px", { lineHeight: "24px", letterSpacing: "0px", fontWeight: "400" }],
+        "body-md": ["14px", { lineHeight: "20px", letterSpacing: "0px", fontWeight: "400" }],
+        "body-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.1px", fontWeight: "400" }],
+        "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0px", fontWeight: "600" }],
+        "label-md": ["13px", { lineHeight: "18px", letterSpacing: "0px", fontWeight: "500" }],
+        "label-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.2px", fontWeight: "500" }],
+      },
+      transitionDuration: {
+        "state-change": "150ms",
+      },
+    },
+  },
+  plugins: [forms],
+};
