@@ -7,20 +7,27 @@ import { MaterialIcon } from "../components/atoms/MaterialIcon";
 import { AlertBanner } from "../components/molecules/AlertBanner";
 import { IconInputField } from "../components/molecules/IconInputField";
 import { CenteredAuthTemplate } from "../components/templates/CenteredAuthTemplate";
+import { type FieldErrors, hasErrors, validateLoginFields } from "../utils/form-validators";
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("admin@cooksy.local");
   const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
+
+    const errors = validateLoginFields(email, password);
+    setFieldErrors(errors);
+    if (hasErrors(errors)) return;
+
     setLoading(true);
     try {
-      const result = await identityApi.adminLogin({ email, password });
+      const result = await identityApi.adminLogin({ email: email.trim(), password });
       localStorage.setItem("cooksy_admin_token", result.accessToken);
       navigate("/admin/users");
     } catch (err) {
@@ -42,15 +49,18 @@ export function AdminLoginPage() {
 
       <AlertBanner type="error" message={error} />
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         <IconInputField
           id="adminEmail"
           label="Admin Email"
           icon="admin_panel_settings"
           type="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
+          errorText={fieldErrors.email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setFieldErrors((prev) => ({ ...prev, email: undefined }));
+          }}
         />
         <IconInputField
           id="adminPassword"
@@ -59,8 +69,11 @@ export function AdminLoginPage() {
           isPassword
           placeholder="Enter admin password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
+          errorText={fieldErrors.password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setFieldErrors((prev) => ({ ...prev, password: undefined }));
+          }}
         />
         <Button type="submit" isLoading={loading} loadingText="Verifying with Keycloak...">
           Login via Keycloak

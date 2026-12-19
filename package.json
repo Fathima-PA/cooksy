@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "prepare": "husky",
-      "dev": "concurrently -i -n gateway,identity,frontend -c yellow,green,cyan \"npm --prefix gateway run dev\" \"npm --prefix services/identity-service run dev\" \"npm --prefix frontend run dev\"",
-    "lint": "npm --prefix gateway run lint && npm --prefix services/identity-service run lint && npm --prefix frontend run lint"
+    "dev": "concurrently -i -n gateway,identity,frontend -c yellow,green,cyan \"npm --prefix gateway run dev\" \"npm --prefix services/identity-service run dev\" \"npm --prefix frontend run dev\"",
+    "lint": "npm --prefix gateway run lint && npm --prefix services/identity-service run lint && npm --prefix frontend run lint",
+    "lint:fix": "npm --prefix gateway run lint:fix && npm --prefix services/identity-service run lint:fix && npm --prefix frontend run lint:fix",
+    "typecheck": "npm --prefix gateway run typecheck && npm --prefix services/identity-service run typecheck && npm --prefix frontend run typecheck"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.1",

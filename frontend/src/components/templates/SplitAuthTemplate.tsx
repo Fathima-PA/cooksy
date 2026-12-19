@@ -7,6 +7,7 @@ interface SplitAuthTemplateProps {
   headlineHighlight: string;
   subtitle: string;
   highlights: Array<{ icon: string; text: string; iconColorClass: string }>;
+  solidGreenHero?: boolean;
   cardMaxWidthClass?: string;
   children: ReactNode;
 }
@@ -17,6 +18,7 @@ export function SplitAuthTemplate({
   headlineHighlight,
   subtitle,
   highlights,
+  solidGreenHero = false,
   cardMaxWidthClass = "max-w-md",
   children,
 }: SplitAuthTemplateProps) {
@@ -28,6 +30,7 @@ export function SplitAuthTemplate({
         headlineHighlight={headlineHighlight}
         subtitle={subtitle}
         highlights={highlights}
+        solidGreenHero={solidGreenHero}
       />
       <section className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-12 xl:p-16 bg-surface">
         <div

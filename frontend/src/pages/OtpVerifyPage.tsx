@@ -8,13 +8,20 @@ import { IconInputField } from "../components/molecules/IconInputField";
 import { OtpDigitGroup } from "../components/molecules/OtpDigitGroup";
 import { OtpResendTimer } from "../components/molecules/OtpResendTimer";
 import { CenteredAuthTemplate } from "../components/templates/CenteredAuthTemplate";
+import { type AuthPortalRole, PORTAL_CONFIG } from "../config/portal-config";
+import { type FieldErrors, hasErrors, isValidEmail } from "../utils/form-validators";
 
 export function OtpVerifyPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialEmail = searchParams.get("email") ?? "";
+  const portalParam = searchParams.get("portal") as AuthPortalRole | null;
+  const loginTarget =
+    portalParam && portalParam in PORTAL_CONFIG ? PORTAL_CONFIG[portalParam].loginPath : "/login";
+
   const [email, setEmail] = useState(initialEmail);
   const [otp, setOtp] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -24,17 +31,28 @@ export function OtpVerifyPage() {
     setError("");
     setMessage("");
 
-    if (otp.length !== 6) {
-      setError("Please enter all 6 digits of your verification code.");
-      return;
+    const errors: FieldErrors = {};
+    if (!email.trim()) {
+      errors.email = "Email address is required.";
+    } else if (!isValidEmail(email)) {
+      errors.email = "Please enter a valid email address.";
     }
+    if (otp.length !== 6) {
+      errors.otp = "Please enter all 6 digits of your verification code.";
+    }
+    setFieldErrors(errors);
+    if (hasErrors(errors)) return;
 
     setLoading(true);
     try {
-      const msg = await identityApi.verifyOtp({ email, otp, purpose: "EMAIL_VERIFY" });
+      const msg = await identityApi.verifyOtp({
+        email: email.trim(),
+        otp,
+        purpose: "EMAIL_VERIFY",
+      });
       setMessage(`${msg} Redirecting to sign in...`);
       window.setTimeout(() => {
-        navigate("/login", {
+        navigate(loginTarget, {
           state: { successMessage: "Email verified successfully! Please sign in." },
         });
       }, 800);
@@ -48,9 +66,14 @@ export function OtpVerifyPage() {
   const handleResend = async () => {
     setError("");
     setMessage("");
+    if (!isValidEmail(email)) {
+      setFieldErrors((prev) => ({ ...prev, email: "Enter a valid email address first." }));
+      return;
+    }
     try {
-      const msg = await identityApi.resendOtp({ email, purpose: "EMAIL_VERIFY" });
+      const msg = await identityApi.resendOtp({ email: email.trim(), purpose: "EMAIL_VERIFY" });
       setOtp("");
+      setFieldErrors((prev) => ({ ...prev, otp: undefined }));
       setMessage(`${msg} Previous OTP is now invalid — check terminal for the new code.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to resend OTP");
@@ -105,7 +128,7 @@ export function OtpVerifyPage() {
       <AlertBanner type="error" message={error} />
       <AlertBanner type="success" message={message} />
 
-      <form onSubmit={handleVerify} className="flex flex-col gap-6">
+      <form onSubmit={handleVerify} noValidate className="flex flex-col gap-6">
         {!initialEmail && (
           <IconInputField
             id="verify-email"
@@ -114,12 +137,26 @@ export function OtpVerifyPage() {
             type="email"
             placeholder="Enter your registered email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
+            errorText={fieldErrors.email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setFieldErrors((prev) => ({ ...prev, email: undefined }));
+            }}
           />
         )}
 
-        <OtpDigitGroup value={otp} onChange={setOtp} />
+        <div className="flex flex-col gap-1.5">
+          <OtpDigitGroup
+            value={otp}
+            onChange={(val) => {
+              setOtp(val);
+              setFieldErrors((prev) => ({ ...prev, otp: undefined }));
+            }}
+          />
+          {fieldErrors.otp && (
+            <span className="font-body text-body-sm text-error text-center">{fieldErrors.otp}</span>
+          )}
+        </div>
 
         <OtpResendTimer
           disabled={!email}
@@ -134,7 +171,7 @@ export function OtpVerifyPage() {
 
       <div className="mt-6 flex justify-center">
         <Link
-          to="/login"
+          to={loginTarget}
           className="inline-flex items-center gap-1.5 font-label text-label-md text-on-surface-muted hover:text-on-surface hover:underline"
         >
           <MaterialIcon name="arrow_back" className="text-body-lg" />

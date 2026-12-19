@@ -4,6 +4,7 @@ import type { ILogger } from "../../config/logger";
 import {
   BadRequestError,
   ConflictError,
+  ForbiddenError,
   NotFoundError,
   TooManyRequestsError,
   UnauthorizedError,
@@ -104,7 +105,11 @@ export class AuthService {
     if (!passwordMatches) {
       throw new UnauthorizedError("Invalid email or password");
     }
-
+    if (input.expectedRole && user.role.name !== input.expectedRole) {
+      throw new ForbiddenError(
+        `This account is registered as ${user.role.name}. Please sign in through the ${user.role.name} portal.`,
+      );
+    }
     const tokens = await this.issueAndStoreTokens(user);
 
     this.logger.info("User logged in", {

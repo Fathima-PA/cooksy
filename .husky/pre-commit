@@ -1,1 +1,1 @@
-npm --prefix services/identity-service run lint
+npm run lint

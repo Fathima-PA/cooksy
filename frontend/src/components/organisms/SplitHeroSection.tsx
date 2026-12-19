@@ -13,30 +13,40 @@ interface SplitHeroSectionProps {
   headlineHighlight: string;
   subtitle: string;
   highlights: HighlightItem[];
+  solidGreenHero?: boolean;
 }
 
 const HERO_IMAGE_URL = "/images/hero-groceries.jpg";
+
 export function SplitHeroSection({
   headlineTop,
   headlineMiddle,
   headlineHighlight,
   subtitle,
   highlights,
+  solidGreenHero = false,
 }: SplitHeroSectionProps) {
   return (
     <section
       aria-label="Cooksy platform overview"
-      className="relative overflow-hidden lg:col-span-6 min-h-[420px] lg:min-h-screen flex flex-col justify-between p-8 sm:p-10 lg:p-12 xl:px-14 xl:py-12 bg-on-primary-container text-on-primary"
+      className={`relative overflow-hidden lg:col-span-6 min-h-[420px] lg:min-h-screen flex flex-col justify-between p-8 sm:p-10 lg:p-12 xl:px-14 xl:py-12 text-on-primary ${
+        solidGreenHero ? "bg-primary" : "bg-on-primary-container"
+      }`}
     >
-      <img
-        src={HERO_IMAGE_URL}
-        alt="Fresh organic vegetables, fruits, and sourdough bread arranged on a warm oak kitchen counter"
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-      <div
-        className="absolute inset-0 bg-gradient-to-b from-on-primary-container/80 via-on-primary-container/60 to-on-primary-container/95"
-        aria-hidden="true"
-      />
+      {!solidGreenHero && (
+        <>
+          <img
+            src={HERO_IMAGE_URL}
+            referrerPolicy="no-referrer"
+            alt="Fresh organic vegetables, fruits, and sourdough bread arranged on a warm oak kitchen counter"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-b from-on-primary-container/55 via-on-primary-container/35 to-on-primary-container/75"
+            aria-hidden="true"
+          />
+        </>
+      )}
 
       <div className="relative z-10 flex flex-col justify-between gap-10 w-full flex-1">
         <header>

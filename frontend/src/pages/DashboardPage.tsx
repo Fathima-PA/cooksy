@@ -4,6 +4,7 @@ import { Badge } from "../components/atoms/Badge";
 import { Button } from "../components/atoms/Button";
 import { MaterialIcon } from "../components/atoms/MaterialIcon";
 import { DashboardTemplate } from "../components/templates/DashboardTemplate";
+import { PORTAL_CONFIG } from "../config/portal-config";
 import type { PublicUser, UserRole } from "../types/identity";
 
 interface RoleActionCard {
@@ -11,6 +12,16 @@ interface RoleActionCard {
   title: string;
   description: string;
   badge: string;
+}
+
+interface ShopDraft {
+  shopName?: string;
+  shopAddress?: string;
+}
+
+interface DeliveryDraft {
+  vehicleType?: string;
+  vehicleNumber?: string;
 }
 
 const DEFAULT_CARDS: RoleActionCard[] = [
@@ -36,6 +47,46 @@ const DEFAULT_CARDS: RoleActionCard[] = [
 
 const ROLE_CARDS: Partial<Record<UserRole, RoleActionCard[]>> = {
   CUSTOMER: DEFAULT_CARDS,
+  SHOPKEEPER: [
+    {
+      icon: "storefront",
+      title: "Shop Profile & KYC",
+      description: "Submit shop address, hours, delivery fee, and verification documents.",
+      badge: "Marketplace Service",
+    },
+    {
+      icon: "restaurant_menu",
+      title: "Products & Variants",
+      description: "Create grocery categories, SKUs, units, and variant pricing.",
+      badge: "Marketplace Service",
+    },
+    {
+      icon: "verified_user",
+      title: "Inventory & Stock",
+      description: "Track stock levels, reorder alerts, and atomic order reservations.",
+      badge: "Inventory Service",
+    },
+  ],
+  DELIVERY_PARTNER: [
+    {
+      icon: "verified_user",
+      title: "Partner Profile & Vehicle",
+      description: "Complete vehicle details and delivery partner verification.",
+      badge: "Delivery Service",
+    },
+    {
+      icon: "storefront",
+      title: "Assigned Deliveries",
+      description: "Accept active pickup assignments and view customer drop-off info.",
+      badge: "Delivery Service",
+    },
+    {
+      icon: "location_on",
+      title: "Live Delivery Tracking",
+      description: "Update pickup, transit, and completion events in real time.",
+      badge: "Delivery Service",
+    },
+  ],
 };
 
 function readStoredUser(): PublicUser | null {
@@ -43,6 +94,16 @@ function readStoredUser(): PublicUser | null {
   if (!raw) return null;
   try {
     return JSON.parse(raw) as PublicUser;
+  } catch {
+    return null;
+  }
+}
+
+function readJsonDraft<T>(key: string): T | null {
+  const raw = localStorage.getItem(key);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
   } catch {
     return null;
   }
@@ -60,15 +121,25 @@ export function DashboardPage() {
   }, [navigate, user]);
 
   const handleSignOut = () => {
+    const targetLogin =
+      user && user.role !== "ADMIN" ? PORTAL_CONFIG[user.role].loginPath : "/login";
     localStorage.removeItem("cooksy_access_token");
     localStorage.removeItem("cooksy_user");
     setUser(null);
-    navigate("/login");
+    navigate(targetLogin);
   };
 
   if (!user) return null;
 
   const cards = ROLE_CARDS[user.role] ?? DEFAULT_CARDS;
+  const shopDraft =
+    user.role === "SHOPKEEPER"
+      ? readJsonDraft<ShopDraft>(`cooksy_shop_draft_${user.email.toLowerCase()}`)
+      : null;
+  const deliveryDraft =
+    user.role === "DELIVERY_PARTNER"
+      ? readJsonDraft<DeliveryDraft>(`cooksy_delivery_draft_${user.email.toLowerCase()}`)
+      : null;
 
   return (
     <DashboardTemplate
@@ -85,6 +156,12 @@ export function DashboardPage() {
             <Badge tone={user.isEmailVerified ? "primary" : "accent"}>
               {user.isEmailVerified ? "Email Verified" : "Email Pending"}
             </Badge>
+            {shopDraft?.shopName && <Badge tone="subtle">{shopDraft.shopName}</Badge>}
+            {deliveryDraft?.vehicleNumber && (
+              <Badge tone="subtle">
+                {deliveryDraft.vehicleType} • {deliveryDraft.vehicleNumber}
+              </Badge>
+            )}
           </div>
           <span className="font-body text-body-sm text-on-surface-muted">User ID: {user.id}</span>
         </div>

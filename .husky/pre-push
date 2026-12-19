@@ -8,6 +8,6 @@ if ! echo "$branch_name" | grep -Eq "$valid_regex"; then
   exit 1
 fi
 
-echo "Running Biome lint and TypeScript typecheck before push..."
-npm --prefix services/identity-service run lint
-npm --prefix services/identity-service run typecheck
+echo "Running Biome lint and TypeScript typecheck across all apps..."
+npm run lint
+npm run typecheck

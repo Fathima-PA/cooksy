@@ -56,7 +56,11 @@ export class IdentityApiClient {
     return res.data;
   }
 
-  public async login(body: { email: string; password: string }): Promise<AuthResponse> {
+  public async login(body: {
+    email: string;
+    password: string;
+    expectedRole?: Exclude<UserRole, "ADMIN">;
+  }): Promise<AuthResponse> {
     const res = await this.request<AuthResponse>("/auth/login", {
       method: "POST",
       body: JSON.stringify(body),

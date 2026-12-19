@@ -34,6 +34,7 @@ export const signupBodySchema = z
 export const loginBodySchema = z.object({
   email: z.string().trim().email("Invalid email address").toLowerCase(),
   password: z.string().min(1, "Password is required"),
+  expectedRole: z.enum(["CUSTOMER", "SHOPKEEPER", "DELIVERY_PARTNER"]).optional(),
 });
 
 export const verifyOtpBodySchema = z.object({

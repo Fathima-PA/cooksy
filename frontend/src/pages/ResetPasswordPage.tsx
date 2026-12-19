@@ -9,6 +9,12 @@ import { OtpDigitGroup } from "../components/molecules/OtpDigitGroup";
 import { OtpResendTimer } from "../components/molecules/OtpResendTimer";
 import { PasswordStrengthCard } from "../components/molecules/PasswordStrengthCard";
 import { CenteredAuthTemplate } from "../components/templates/CenteredAuthTemplate";
+import {
+  type FieldErrors,
+  hasErrors,
+  isValidEmail,
+  validatePasswordStrength,
+} from "../utils/form-validators";
 
 export function ResetPasswordPage() {
   const navigate = useNavigate();
@@ -18,18 +24,46 @@ export function ResetPasswordPage() {
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    setError("");
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
     setMessage("");
+
+    const errors: FieldErrors = {};
+    if (!email.trim()) {
+      errors.email = "Email address is required.";
+    } else if (!isValidEmail(email)) {
+      errors.email = "Please enter a valid email address.";
+    }
+    if (otp.length !== 6) {
+      errors.otp = "Please enter all 6 digits of your reset OTP.";
+    }
+    const pwErr = validatePasswordStrength(newPassword);
+    if (pwErr) errors.newPassword = pwErr;
+
+    if (!confirmPassword) {
+      errors.confirmPassword = "Please confirm your new password.";
+    } else if (confirmPassword !== newPassword) {
+      errors.confirmPassword = "Passwords do not match.";
+    }
+
+    setFieldErrors(errors);
+    if (hasErrors(errors)) return;
+
     setLoading(true);
     try {
       const msg = await identityApi.resetPassword({
-        email,
+        email: email.trim(),
         otp,
         newPassword,
         confirmPassword,
@@ -51,8 +85,12 @@ export function ResetPasswordPage() {
     setError("");
     setMessage("");
     try {
-      const msg = await identityApi.resendOtp({ email, purpose: "FORGOT_PASSWORD" });
+      const msg = await identityApi.resendOtp({
+        email: email.trim(),
+        purpose: "FORGOT_PASSWORD",
+      });
       setOtp("");
+      clearFieldError("otp");
       setMessage(`${msg} Previous OTP is now invalid — check terminal for the new code.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to resend OTP");
@@ -98,20 +136,32 @@ export function ResetPasswordPage() {
       <AlertBanner type="error" message={error} />
       <AlertBanner type="success" message={message} />
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <IconInputField
           id="reset-email"
           label="Email Address"
           icon="mail"
           type="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
+          errorText={fieldErrors.email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearFieldError("email");
+          }}
         />
 
         <div className="flex flex-col gap-1.5">
           <span className="font-label text-label-md text-on-surface-card">Reset OTP Code</span>
-          <OtpDigitGroup value={otp} onChange={setOtp} />
+          <OtpDigitGroup
+            value={otp}
+            onChange={(val) => {
+              setOtp(val);
+              clearFieldError("otp");
+            }}
+          />
+          {fieldErrors.otp && (
+            <span className="font-body text-body-sm text-error text-center">{fieldErrors.otp}</span>
+          )}
         </div>
 
         <OtpResendTimer
@@ -127,8 +177,11 @@ export function ResetPasswordPage() {
           isPassword
           placeholder="Enter your new password"
           value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          required
+          errorText={fieldErrors.newPassword}
+          onChange={(e) => {
+            setNewPassword(e.target.value);
+            clearFieldError("newPassword");
+          }}
         />
 
         <PasswordStrengthCard password={newPassword} />
@@ -140,8 +193,11 @@ export function ResetPasswordPage() {
           isPassword
           placeholder="Re-enter your new password"
           value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          required
+          errorText={fieldErrors.confirmPassword}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            clearFieldError("confirmPassword");
+          }}
         />
 
         <Button

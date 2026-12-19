@@ -2,48 +2,89 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { identityApi } from "../api/identity-api";
 import { Button } from "../components/atoms/Button";
-import { MaterialIcon } from "../components/atoms/MaterialIcon";
 import { AlertBanner } from "../components/molecules/AlertBanner";
 import { IconInputField } from "../components/molecules/IconInputField";
+import { PortalRoleSwitcher } from "../components/molecules/PortalRoleSwitcher";
 import { SplitAuthTemplate } from "../components/templates/SplitAuthTemplate";
-import type { UserRole } from "../types/identity";
+import { type AuthPortalRole, PORTAL_CONFIG } from "../config/portal-config";
+import {
+  type FieldErrors,
+  hasErrors,
+  isValidEmail,
+  validatePasswordStrength,
+  validatePhone,
+} from "../utils/form-validators";
 
-const SIGNUP_HIGHLIGHTS = [
-  {
-    icon: "storefront",
-    text: "Fresh groceries from nearby shops.",
-    iconColorClass: "text-on-primary",
-  },
-  { icon: "auto_awesome", text: "Discover recipes with AI.", iconColorClass: "text-secondary" },
-  { icon: "groups", text: "Connect with food lovers.", iconColorClass: "text-accent" },
-];
+interface SignupPageProps {
+  portalRole?: AuthPortalRole;
+}
 
-export function SignupPage() {
+export function SignupPage({ portalRole = "CUSTOMER" }: SignupPageProps) {
   const navigate = useNavigate();
+  const meta = PORTAL_CONFIG[portalRole];
+
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<Exclude<UserRole, "ADMIN">>("CUSTOMER");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    setError("");
+  };
+
+  const validate = (): FieldErrors => {
+    const errors: FieldErrors = {};
+    if (fullName.trim().length < 2) {
+      errors.fullName = "Full name must be at least 2 characters.";
+    }
+    if (!email.trim()) {
+      errors.email = "Email address is required.";
+    } else if (!isValidEmail(email)) {
+      errors.email = "Please enter a valid email address.";
+    }
+    const phoneErr = validatePhone(phone, false);
+    if (phoneErr) errors.phone = phoneErr;
+
+    const pwErr = validatePasswordStrength(password);
+    if (pwErr) errors.password = pwErr;
+
+    if (!confirmPassword) {
+      errors.confirmPassword = "Please confirm your password.";
+    } else if (confirmPassword !== password) {
+      errors.confirmPassword = "Passwords do not match.";
+    }
+    if (!agreedTerms) {
+      errors.terms = "You must agree to the Terms of Service and Privacy Policy.";
+    }
+    return errors;
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
+
+    const errors = validate();
+    setFieldErrors(errors);
+    if (hasErrors(errors)) return;
+
+    const digitsOnlyPhone = phone.replace(/\D/g, "");
     setLoading(true);
     try {
       await identityApi.signup({
-        fullName,
-        email,
-        phone: phone.trim() || undefined,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: digitsOnlyPhone || undefined,
         password,
         confirmPassword,
-        role,
+        role: portalRole,
       });
-      navigate(`/verify-otp?email=${encodeURIComponent(email)}`);
+      navigate(`/verify-otp?email=${encodeURIComponent(email.trim())}&portal=${portalRole}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Signup failed");
     } finally {
@@ -53,23 +94,23 @@ export function SignupPage() {
 
   return (
     <SplitAuthTemplate
-      headlineTop="Fresh Ingredients."
-      headlineMiddle="Better Meals."
-      headlineHighlight="Happier You."
-      subtitle="Join Cooksy to shop fresh neighborhood groceries, discover AI recipes, and share what you cook."
-      highlights={SIGNUP_HIGHLIGHTS}
+      headlineTop={meta.headlineTop}
+      headlineMiddle={meta.headlineMiddle}
+      headlineHighlight={meta.headlineHighlight}
+      subtitle={meta.heroSubtitle}
+      highlights={meta.highlights}
       cardMaxWidthClass="max-w-lg"
     >
+      <PortalRoleSwitcher activeRole={portalRole} mode="signup" />
+
       <div className="flex flex-col gap-1 mb-5">
-        <h2 className="font-headline text-headline-lg text-on-surface-card">Create Your Account</h2>
-        <p className="font-body text-body-md text-on-surface-muted">
-          Join Cooksy and make every meal special.
-        </p>
+        <h2 className="font-headline text-headline-lg text-on-surface-card">{meta.signupTitle}</h2>
+        <p className="font-body text-body-md text-on-surface-muted">{meta.signupSubtitle}</p>
       </div>
 
       <AlertBanner type="error" message={error} />
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
         <IconInputField
           id="fullname-input"
           label="Full Name"
@@ -77,8 +118,11 @@ export function SignupPage() {
           placeholder="Enter your full name"
           autoComplete="name"
           value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          required
+          errorText={fieldErrors.fullName}
+          onChange={(e) => {
+            setFullName(e.target.value);
+            clearFieldError("fullName");
+          }}
         />
 
         <IconInputField
@@ -89,42 +133,27 @@ export function SignupPage() {
           placeholder="Enter your email address"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
+          errorText={fieldErrors.email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearFieldError("email");
+          }}
         />
 
         <IconInputField
           id="phone-input"
-          label="Phone Number"
+          label="Phone Number (optional)"
           icon="phone"
           prefixText="+91"
           type="tel"
-          placeholder="Enter your mobile number"
+          placeholder="9876543210"
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          errorText={fieldErrors.phone}
+          onChange={(e) => {
+            setPhone(e.target.value);
+            clearFieldError("phone");
+          }}
         />
-
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="role-select" className="font-label text-label-md text-on-surface-card">
-            Account Type
-          </label>
-          <div className="relative flex items-center">
-            <MaterialIcon
-              name="badge"
-              className="pointer-events-none absolute left-3.5 text-on-surface-muted text-title-md"
-            />
-            <select
-              id="role-select"
-              value={role}
-              onChange={(e) => setRole(e.target.value as Exclude<UserRole, "ADMIN">)}
-              className="w-full rounded-md border border-outline-variant bg-surface-card py-3 pl-11 pr-4 font-body text-body-md text-on-surface-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            >
-              <option value="CUSTOMER">Customer</option>
-              <option value="SHOPKEEPER">Shopkeeper</option>
-              <option value="DELIVERY_PARTNER">Delivery Partner</option>
-            </select>
-          </div>
-        </div>
 
         <IconInputField
           id="reg-password-input"
@@ -134,8 +163,11 @@ export function SignupPage() {
           placeholder="Create a strong password"
           helperText="Use at least 8 characters with uppercase, lowercase, and numbers."
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
+          errorText={fieldErrors.password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            clearFieldError("password");
+          }}
         />
 
         <IconInputField
@@ -145,42 +177,52 @@ export function SignupPage() {
           isPassword
           placeholder="Re-enter your password"
           value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          required
+          errorText={fieldErrors.confirmPassword}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            clearFieldError("confirmPassword");
+          }}
         />
 
-        <label
-          htmlFor="terms-checkbox"
-          className="inline-flex items-start gap-2.5 cursor-pointer select-none pt-1"
-        >
-          <input
-            id="terms-checkbox"
-            type="checkbox"
-            checked={agreedTerms}
-            onChange={(e) => setAgreedTerms(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded-sm border-outline text-primary focus:ring-2 focus:ring-primary/25"
-          />
-          <span className="font-body text-body-sm text-on-surface-muted leading-relaxed">
-            I agree to the <span className="text-primary font-medium">Terms of Service</span> and{" "}
-            <span className="text-primary font-medium">Privacy Policy</span>.
-          </span>
-        </label>
+        <div className="flex flex-col gap-1 pt-1">
+          <label
+            htmlFor="terms-checkbox"
+            className="inline-flex items-start gap-2.5 cursor-pointer select-none"
+          >
+            <input
+              id="terms-checkbox"
+              type="checkbox"
+              checked={agreedTerms}
+              onChange={(e) => {
+                setAgreedTerms(e.target.checked);
+                clearFieldError("terms");
+              }}
+              className="mt-0.5 h-4 w-4 rounded-sm border-outline text-primary focus:ring-2 focus:ring-primary/25"
+            />
+            <span className="font-body text-body-sm text-on-surface-muted leading-relaxed">
+              I agree to the <span className="text-primary font-medium">Terms of Service</span> and{" "}
+              <span className="text-primary font-medium">Privacy Policy</span>.
+            </span>
+          </label>
+          {fieldErrors.terms && (
+            <span className="font-body text-body-sm text-error">{fieldErrors.terms}</span>
+          )}
+        </div>
 
         <Button
           type="submit"
-          disabled={!agreedTerms}
           isLoading={loading}
           loadingText="Creating Account..."
           className="mt-1"
         >
-          Create Account
+          Create {meta.label} Account
         </Button>
       </form>
 
       <p className="mt-5 text-center font-body text-body-md text-on-surface-muted">
         Already have an account?
         <Link
-          to="/login"
+          to={meta.loginPath}
           className="font-label text-label-lg text-primary hover:text-primary-hover hover:underline ml-1"
         >
           Sign In

@@ -6,6 +6,7 @@ import { MaterialIcon } from "../components/atoms/MaterialIcon";
 import { AlertBanner } from "../components/molecules/AlertBanner";
 import { IconInputField } from "../components/molecules/IconInputField";
 import { SplitAuthTemplate } from "../components/templates/SplitAuthTemplate";
+import { isValidEmail } from "../utils/form-validators";
 
 const RECOVERY_HIGHLIGHTS = [
   { icon: "eco", text: "Farm-fresh produce & pantry staples", iconColorClass: "text-on-primary" },
@@ -24,6 +25,7 @@ const RECOVERY_HIGHLIGHTS = [
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | undefined>();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,12 +34,22 @@ export function ForgotPasswordPage() {
     event.preventDefault();
     setError("");
     setMessage("");
+
+    if (!email.trim()) {
+      setEmailError("Email address is required.");
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setEmailError("Please enter a valid registered email address.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const msg = await identityApi.forgotPassword({ email });
+      const msg = await identityApi.forgotPassword({ email: email.trim() });
       setMessage(msg);
       window.setTimeout(() => {
-        navigate(`/reset-password?email=${encodeURIComponent(email)}`);
+        navigate(`/reset-password?email=${encodeURIComponent(email.trim())}`);
       }, 900);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send verification code");
@@ -92,7 +104,7 @@ export function ForgotPasswordPage() {
       <AlertBanner type="error" message={error} />
       <AlertBanner type="success" message={message} />
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         <IconInputField
           id="recovery-email-input"
           label="Email Address"
@@ -101,8 +113,11 @@ export function ForgotPasswordPage() {
           placeholder="Enter your registered email address"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
+          errorText={emailError}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setEmailError(undefined);
+          }}
         />
 
         <Button type="submit" isLoading={loading} loadingText="Sending Code...">
