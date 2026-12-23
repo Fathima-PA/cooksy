@@ -15,7 +15,12 @@ const sixDigitOtpSchema = z
 
 export const signupBodySchema = z
   .object({
-    fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(120),
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Full name must be at least 2 characters")
+      .max(120, "Full name cannot exceed 120 characters")
+      .regex(/^[A-Za-z]+(?: [A-Za-z]+)*$/, "Full name can only contain letters and spaces"),
     email: z.string().trim().email("Invalid email address").toLowerCase(),
     phone: z
       .string()

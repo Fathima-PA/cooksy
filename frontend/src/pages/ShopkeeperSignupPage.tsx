@@ -11,6 +11,7 @@ import {
   type FieldErrors,
   hasErrors,
   isValidEmail,
+  validateFullName,
   validatePasswordStrength,
   validatePhone,
 } from "../utils/form-validators";
@@ -88,9 +89,9 @@ export function ShopkeeperSignupPage() {
     const errors: FieldErrors = {};
 
     // Section 1
-    if (ownerName.trim().length < 2) {
-      errors.ownerName = "Full name must be at least 2 characters.";
-    }
+    const ownerNameErr = validateFullName(ownerName);
+    if (ownerNameErr) errors.ownerName = ownerNameErr;
+
     if (!ownerEmail.trim()) {
       errors.ownerEmail = "Owner email address is required.";
     } else if (!isValidEmail(ownerEmail)) {

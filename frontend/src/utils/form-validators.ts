@@ -1,9 +1,21 @@
 export type FieldErrors = Record<string, string | undefined>;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FULL_NAME_REGEX = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
 
 export function isValidEmail(email: string): boolean {
   return EMAIL_REGEX.test(email.trim());
+}
+
+export function validateFullName(fullName: string, label = "Full name"): string | undefined {
+  const trimmed = fullName.trim();
+  if (!trimmed) return `${label} is required.`;
+  if (trimmed.length < 2) return `${label} must be at least 2 characters.`;
+  if (trimmed.length > 120) return `${label} cannot exceed 120 characters.`;
+  if (!FULL_NAME_REGEX.test(trimmed)) {
+    return `${label} can only contain letters and spaces.`;
+  }
+  return undefined;
 }
 
 export function validatePasswordStrength(password: string): string | undefined {

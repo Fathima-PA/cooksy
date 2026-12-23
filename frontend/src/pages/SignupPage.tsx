@@ -11,6 +11,7 @@ import {
   type FieldErrors,
   hasErrors,
   isValidEmail,
+  validateFullName,
   validatePasswordStrength,
   validatePhone,
 } from "../utils/form-validators";
@@ -40,9 +41,9 @@ export function SignupPage({ portalRole = "CUSTOMER" }: SignupPageProps) {
 
   const validate = (): FieldErrors => {
     const errors: FieldErrors = {};
-    if (fullName.trim().length < 2) {
-      errors.fullName = "Full name must be at least 2 characters.";
-    }
+    const nameErr = validateFullName(fullName);
+    if (nameErr) errors.fullName = nameErr;
+
     if (!email.trim()) {
       errors.email = "Email address is required.";
     } else if (!isValidEmail(email)) {
