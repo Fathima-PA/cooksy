@@ -26,7 +26,16 @@ export interface AppConfig {
   cloudWatchEnabled: boolean;
   cloudWatchLogGroup: string;
   awsRegion: string;
+  smtpEnabled: boolean;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string;
+  smtpPass: string;
+  smtpFrom: string;
 }
+
+const smtpEnabled = process.env.SMTP_ENABLED === "true";
 
 export const env: AppConfig = {
   port: Number(process.env.PORT) || 4001,
@@ -44,4 +53,11 @@ export const env: AppConfig = {
   cloudWatchEnabled: process.env.CLOUDWATCH_ENABLED === "true",
   cloudWatchLogGroup: process.env.CLOUDWATCH_LOG_GROUP ?? "/cooksy/identity-service",
   awsRegion: process.env.AWS_REGION ?? "ap-south-1",
+  smtpEnabled,
+  smtpHost: process.env.SMTP_HOST ?? "smtp.gmail.com",
+  smtpPort: Number(process.env.SMTP_PORT) || 587,
+  smtpSecure: process.env.SMTP_SECURE === "true",
+  smtpUser: smtpEnabled ? requireEnv("SMTP_USER") : (process.env.SMTP_USER ?? ""),
+  smtpPass: smtpEnabled ? requireEnv("SMTP_PASS") : (process.env.SMTP_PASS ?? ""),
+  smtpFrom: process.env.SMTP_FROM ?? process.env.SMTP_USER ?? "Cooksy <no-reply@cooksy.local>",
 };

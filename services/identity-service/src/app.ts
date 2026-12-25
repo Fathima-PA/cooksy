@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type Application, type Request, type Response } from "express";
 import type { Database } from "./config/database";
+import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { MetricsService } from "./config/metrics";
 import { HttpStatus } from "./enums/http-status.enum";
@@ -18,7 +19,12 @@ import { PrismaAuthRepository } from "./modules/auth/prisma-auth.repository";
 import { PrismaOtpRepository } from "./modules/auth/prisma-otp.repository";
 import { KeycloakAuthService } from "./utils/keycloak-auth.service";
 import { CryptoOtpManager } from "./utils/otp-manager";
-import { DevConsoleOtpSender } from "./utils/otp-sender";
+import {
+  CompositeOtpSender,
+  DevConsoleOtpSender,
+  type IOtpSender,
+  SmtpOtpSender,
+} from "./utils/otp-sender";
 import { BcryptPasswordHasher } from "./utils/password-hasher";
 import { JwtTokenManager } from "./utils/token-manager";
 
@@ -64,13 +70,18 @@ export class App {
     // Auth module
     const authRepository = new PrismaAuthRepository(prismaClient);
     const otpRepository = new PrismaOtpRepository(prismaClient);
+    const otpSenders: IOtpSender[] = [new DevConsoleOtpSender(logger)];
+    if (env.smtpEnabled) {
+      otpSenders.push(new SmtpOtpSender(logger));
+    }
+
     const authService = new AuthService(
       authRepository,
       otpRepository,
       new BcryptPasswordHasher(),
       new JwtTokenManager(),
       new CryptoOtpManager(),
-      new DevConsoleOtpSender(logger),
+      new CompositeOtpSender(otpSenders),
       logger,
     );
     const authController = new AuthController(authService);
