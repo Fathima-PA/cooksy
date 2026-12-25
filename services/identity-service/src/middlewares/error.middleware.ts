@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import { logger } from "../config/logger";
+import { HttpStatus } from "../enums/http-status.enum";
 import { AppError } from "../errors/app-error";
 
 export function errorMiddleware(
@@ -19,7 +20,7 @@ export function errorMiddleware(
 
     logger.warn("Validation error", { requestId, path: req.originalUrl, details });
 
-    res.status(400).json({
+    res.status(HttpStatus.BAD_REQUEST).json({
       success: false,
       error: {
         code: "VALIDATION_ERROR",
@@ -59,7 +60,7 @@ export function errorMiddleware(
     stack: unexpected.stack,
   });
 
-  res.status(500).json({
+  res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
     success: false,
     error: {
       code: "INTERNAL_SERVER_ERROR",

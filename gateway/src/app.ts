@@ -5,6 +5,7 @@ import { type Options, createProxyMiddleware } from "http-proxy-middleware";
 import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { PROXY_ROUTES, type ServiceProxyRoute } from "./config/proxy-routes";
+import { HttpStatus } from "./enums/http-status.enum";
 import { requestIdMiddleware } from "./middlewares/request-id.middleware";
 
 export class GatewayApp {
@@ -46,7 +47,7 @@ export class GatewayApp {
 
   private configureRoutes(): void {
     this.app.get("/health", (_req: Request, res: Response) => {
-      res.status(200).json({
+      res.status(HttpStatus.OK).json({
         success: true,
         service: "api-gateway",
         status: "ok",
@@ -83,7 +84,7 @@ export class GatewayApp {
           });
 
           if ("status" in res && typeof res.status === "function" && !res.headersSent) {
-            res.status(502).json({
+            res.status(HttpStatus.BAD_GATEWAY).json({
               success: false,
               error: {
                 code: "BAD_GATEWAY",
@@ -101,7 +102,7 @@ export class GatewayApp {
 
   private configureNotFound(): void {
     this.app.use((req: Request, res: Response) => {
-      res.status(404).json({
+      res.status(HttpStatus.NOT_FOUND).json({
         success: false,
         error: {
           code: "NOT_FOUND",

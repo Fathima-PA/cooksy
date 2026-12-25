@@ -3,6 +3,7 @@ import express, { type Application, type Request, type Response } from "express"
 import type { Database } from "./config/database";
 import { logger } from "./config/logger";
 import { MetricsService } from "./config/metrics";
+import { HttpStatus } from "./enums/http-status.enum";
 import { errorMiddleware } from "./middlewares/error.middleware";
 import { createKeycloakAdminMiddleware } from "./middlewares/keycloak-admin.middleware";
 import { requestIdMiddleware } from "./middlewares/request-id.middleware";
@@ -45,7 +46,7 @@ export class App {
   private configureRoutes(): void {
     this.app.get("/health", async (_req: Request, res: Response) => {
       const dbHealthy = await this.database.isHealthy();
-      const statusCode = dbHealthy ? 200 : 503;
+      const statusCode = dbHealthy ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
 
       res.status(statusCode).json({
         success: dbHealthy,
