@@ -159,7 +159,7 @@ export class AuthService {
   public async forgotPassword(input: ForgotPasswordInput): Promise<void> {
     const user = await this.authRepository.findUserByEmail(input.email);
     if (!user || !user.isActive) {
-      return;
+      throw new NotFoundError("No account found with this email");
     }
 
     await this.enforceResendCooldown(user.id, OtpPurpose.FORGOT_PASSWORD);

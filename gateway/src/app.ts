@@ -1,21 +1,21 @@
 import cors from "cors";
 import express, { type Application, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
-import { type Options, createProxyMiddleware } from "http-proxy-middleware";
 import { env } from "./config/env";
-import { logger } from "./config/logger";
-import { PROXY_ROUTES, type ServiceProxyRoute } from "./config/proxy-routes";
 import { HttpStatus } from "./enums/http-status.enum";
+import { IdentityGrpcClient } from "./grpc/identity.grpc.client";
 import { requestIdMiddleware } from "./middlewares/request-id.middleware";
+import { createIdentityGatewayRouter } from "./routes/identity.routes";
 
 export class GatewayApp {
   private readonly app: Application;
+  private readonly identityGrpcClient: IdentityGrpcClient;
 
   constructor() {
     this.app = express();
+    this.identityGrpcClient = new IdentityGrpcClient(env.identityGrpcUrl);
     this.configureMiddlewares();
     this.configureRoutes();
-    this.configureProxies();
     this.configureNotFound();
   }
 
@@ -26,6 +26,7 @@ export class GatewayApp {
         credentials: true,
       }),
     );
+    this.app.use(express.json());
     this.app.use(requestIdMiddleware);
 
     const apiLimiter = rateLimit({
@@ -51,53 +52,19 @@ export class GatewayApp {
         success: true,
         service: "api-gateway",
         status: "ok",
-        routes: PROXY_ROUTES.map((r) => ({
-          service: r.serviceName,
-          prefixes: r.prefixes,
-          target: r.targetUrl,
-        })),
+        upstreams: [
+          {
+            service: "identity-service",
+            protocol: "grpc",
+            target: env.identityGrpcUrl,
+            prefixes: ["/api/v1/auth", "/api/v1/admin"],
+          },
+        ],
         timestamp: new Date().toISOString(),
       });
     });
-  }
 
-  private configureProxies(): void {
-    for (const route of PROXY_ROUTES) {
-      this.app.use(this.buildProxyMiddleware(route));
-    }
-  }
-
-  private buildProxyMiddleware(route: ServiceProxyRoute) {
-    const options: Options<Request, Response> = {
-      target: route.targetUrl,
-      changeOrigin: true,
-      pathFilter: (pathname: string) =>
-        route.prefixes.some((prefix) => pathname.startsWith(prefix)),
-      on: {
-        error: (err, req, res) => {
-          const requestId = req.headers["x-request-id"];
-          logger.error("Upstream service unreachable", {
-            requestId,
-            service: route.serviceName,
-            target: route.targetUrl,
-            message: err.message,
-          });
-
-          if ("status" in res && typeof res.status === "function" && !res.headersSent) {
-            res.status(HttpStatus.BAD_GATEWAY).json({
-              success: false,
-              error: {
-                code: "BAD_GATEWAY",
-                message: `${route.serviceName} is currently unavailable`,
-              },
-              requestId,
-            });
-          }
-        },
-      },
-    };
-
-    return createProxyMiddleware<Request, Response>(options);
+    this.app.use("/api/v1", createIdentityGatewayRouter(this.identityGrpcClient));
   }
 
   private configureNotFound(): void {

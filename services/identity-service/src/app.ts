@@ -17,7 +17,7 @@ import { createAuthRouter } from "./modules/auth/auth.routes";
 import { AuthService } from "./modules/auth/auth.service";
 import { PrismaAuthRepository } from "./modules/auth/prisma-auth.repository";
 import { PrismaOtpRepository } from "./modules/auth/prisma-otp.repository";
-import { KeycloakAuthService } from "./utils/keycloak-auth.service";
+import { type IKeycloakAuthService, KeycloakAuthService } from "./utils/keycloak-auth.service";
 import { CryptoOtpManager } from "./utils/otp-manager";
 import {
   CompositeOtpSender,
@@ -32,6 +32,9 @@ export class App {
   private readonly app: Application;
   private readonly metricsService: MetricsService;
   private readonly database: Database;
+  private authService!: AuthService;
+  private adminService!: AdminService;
+  private keycloakAuthService!: IKeycloakAuthService;
 
   constructor(database: Database) {
     this.app = express();
@@ -75,7 +78,7 @@ export class App {
       otpSenders.push(new SmtpOtpSender(logger));
     }
 
-    const authService = new AuthService(
+    this.authService = new AuthService(
       authRepository,
       otpRepository,
       new BcryptPasswordHasher(),
@@ -84,15 +87,15 @@ export class App {
       new CompositeOtpSender(otpSenders),
       logger,
     );
-    const authController = new AuthController(authService);
+    const authController = new AuthController(this.authService);
     this.app.use("/api/v1/auth", createAuthRouter(authController));
 
     // Admin module (Keycloak OIDC + JWKS)
     const adminRepository = new PrismaAdminRepository(prismaClient);
-    const keycloakAuthService = new KeycloakAuthService();
-    const adminService = new AdminService(adminRepository, keycloakAuthService, logger);
-    const adminController = new AdminController(adminService);
-    const requireKeycloakAdmin = createKeycloakAdminMiddleware(keycloakAuthService);
+    this.keycloakAuthService = new KeycloakAuthService();
+    this.adminService = new AdminService(adminRepository, this.keycloakAuthService, logger);
+    const adminController = new AdminController(this.adminService);
+    const requireKeycloakAdmin = createKeycloakAdminMiddleware(this.keycloakAuthService);
     this.app.use("/api/v1/admin", createAdminRouter(adminController, requireKeycloakAdmin));
   }
 
@@ -102,5 +105,17 @@ export class App {
 
   public getInstance(): Application {
     return this.app;
+  }
+
+  public getAuthService(): AuthService {
+    return this.authService;
+  }
+
+  public getAdminService(): AdminService {
+    return this.adminService;
+  }
+
+  public getKeycloakAuthService(): IKeycloakAuthService {
+    return this.keycloakAuthService;
   }
 }

@@ -8,6 +8,7 @@ export interface GatewayConfig {
   logLevel: string;
   corsOrigin: string;
   identityServiceUrl: string;
+  identityGrpcUrl: string;
 }
 
 export const env: GatewayConfig = {
@@ -16,4 +17,5 @@ export const env: GatewayConfig = {
   logLevel: process.env.LOG_LEVEL ?? "info",
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
   identityServiceUrl: process.env.IDENTITY_SERVICE_URL ?? "http://localhost:4001",
+  identityGrpcUrl: process.env.IDENTITY_GRPC_URL ?? "localhost:50061",
 };

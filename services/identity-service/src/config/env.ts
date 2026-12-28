@@ -12,6 +12,7 @@ function requireEnv(name: string): string {
 
 export interface AppConfig {
   port: number;
+  grpcPort: number;
   nodeEnv: string;
   logLevel: string;
   jwtAccessSecret: string;
@@ -39,6 +40,7 @@ const smtpEnabled = process.env.SMTP_ENABLED === "true";
 
 export const env: AppConfig = {
   port: Number(process.env.PORT) || 4001,
+  grpcPort: Number(process.env.GRPC_PORT) || 50061,
   nodeEnv: process.env.NODE_ENV ?? "development",
   logLevel: process.env.LOG_LEVEL ?? "info",
   jwtAccessSecret: requireEnv("JWT_ACCESS_SECRET"),

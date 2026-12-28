@@ -1,0 +1,129 @@
+syntax = "proto3";
+
+package cooksy.identity.v1;
+
+service IdentityService {
+  // User Auth (Customer / Shopkeeper / Delivery Partner)
+  rpc Signup (SignupRequest) returns (AuthResponse);
+  rpc Login (LoginRequest) returns (AuthResponse);
+  rpc VerifyOtp (VerifyOtpRequest) returns (MessageResponse);
+  rpc ResendOtp (ResendOtpRequest) returns (MessageResponse);
+  rpc ForgotPassword (ForgotPasswordRequest) returns (MessageResponse);
+  rpc ResetPassword (ResetPasswordRequest) returns (MessageResponse);
+
+  // Admin Auth & Management (Keycloak OIDC + JWKS protected)
+  rpc AdminLogin (AdminLoginRequest) returns (AdminLoginResponse);
+  rpc ListUsers (ListUsersRequest) returns (ListUsersResponse);
+}
+
+message MessageResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message PublicUser {
+  string id = 1;
+  string full_name = 2;
+  string email = 3;
+  optional string phone = 4;
+  string role = 5;
+  bool is_email_verified = 6;
+  bool is_phone_verified = 7;
+  string created_at = 8;
+}
+
+message SignupRequest {
+  string full_name = 1;
+  string email = 2;
+  optional string phone = 3;
+  string password = 4;
+  string confirm_password = 5;
+  string role = 6;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+  optional string expected_role = 3;
+}
+
+message AuthResponse {
+  PublicUser user = 1;
+  string access_token = 2;
+  string refresh_token = 3;
+}
+
+message VerifyOtpRequest {
+  string email = 1;
+  string otp = 2;
+  string purpose = 3;
+}
+
+message ResendOtpRequest {
+  string email = 1;
+  string purpose = 2;
+}
+
+message ForgotPasswordRequest {
+  string email = 1;
+}
+
+message ResetPasswordRequest {
+  string email = 1;
+  string otp = 2;
+  string new_password = 3;
+  string confirm_password = 4;
+}
+
+message AdminLoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message AdminClaims {
+  string sub = 1;
+  string email = 2;
+  repeated string roles = 3;
+}
+
+message AdminLoginResponse {
+  string access_token = 1;
+  optional string refresh_token = 2;
+  int32 expires_in = 3;
+  string token_type = 4;
+  AdminClaims admin = 5;
+}
+
+message ListUsersRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  optional string role = 3;
+  optional string search = 4;
+  optional bool is_email_verified = 5;
+  optional bool is_active = 6;
+}
+
+message AdminUserItem {
+  string id = 1;
+  string full_name = 2;
+  string email = 3;
+  optional string phone = 4;
+  string role = 5;
+  bool is_email_verified = 6;
+  bool is_phone_verified = 7;
+  bool is_active = 8;
+  string created_at = 9;
+  string updated_at = 10;
+}
+
+message PaginationMeta {
+  int32 page = 1;
+  int32 limit = 2;
+  int32 total = 3;
+  int32 total_pages = 4;
+}
+
+message ListUsersResponse {
+  repeated AdminUserItem items = 1;
+  PaginationMeta pagination = 2;
+}

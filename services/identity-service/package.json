@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@aws-sdk/client-cloudwatch-logs": "^3.700.0",
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
     "@prisma/client": "^6.16.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
