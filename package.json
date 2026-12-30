@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "prepare": "husky",
-    "dev": "concurrently -i -n gateway,identity,frontend -c yellow,green,cyan \"npm --prefix gateway run dev\" \"npm --prefix services/identity-service run dev\" \"npm --prefix frontend run dev\"",
-    "lint": "npm --prefix gateway run lint && npm --prefix services/identity-service run lint && npm --prefix frontend run lint",
-    "lint:fix": "npm --prefix gateway run lint:fix && npm --prefix services/identity-service run lint:fix && npm --prefix frontend run lint:fix",
-    "typecheck": "npm --prefix gateway run typecheck && npm --prefix services/identity-service run typecheck && npm --prefix frontend run typecheck"
+    "dev": "concurrently -i -n gateway,identity,marketplace,inventory,commerce,frontend -c yellow,green,magenta,blue,white,cyan \"npm --prefix gateway run dev\" \"npm --prefix services/identity-service run dev\" \"npm --prefix services/marketplace-service run dev\" \"npm --prefix services/inventory-service run dev\" \"npm --prefix services/commerce-service run dev\" \"npm --prefix frontend run dev\"",
+    "lint": "npm --prefix gateway run lint && npm --prefix services/identity-service run lint && npm --prefix services/marketplace-service run lint && npm --prefix services/inventory-service run lint && npm --prefix services/commerce-service run lint && npm --prefix frontend run lint",
+    "lint:fix": "npm --prefix gateway run lint:fix && npm --prefix services/identity-service run lint:fix && npm --prefix services/marketplace-service run lint:fix && npm --prefix services/inventory-service run lint:fix && npm --prefix services/commerce-service run lint:fix && npm --prefix frontend run lint:fix",
+    "typecheck": "npm --prefix gateway run typecheck && npm --prefix services/identity-service run typecheck && npm --prefix services/marketplace-service run typecheck && npm --prefix services/inventory-service run typecheck && npm --prefix services/commerce-service run typecheck && npm --prefix frontend run typecheck"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.1",

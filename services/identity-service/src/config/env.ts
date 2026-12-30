@@ -24,6 +24,7 @@ export interface AppConfig {
   keycloakBaseUrl: string;
   keycloakRealm: string;
   keycloakClientId: string;
+  adminAuthMode: "keycloak" | "local";
   cloudWatchEnabled: boolean;
   cloudWatchLogGroup: string;
   awsRegion: string;
@@ -52,6 +53,7 @@ export const env: AppConfig = {
   keycloakBaseUrl: process.env.KEYCLOAK_BASE_URL ?? "http://localhost:8080",
   keycloakRealm: process.env.KEYCLOAK_REALM ?? "cooksy",
   keycloakClientId: process.env.KEYCLOAK_CLIENT_ID ?? "cooksy-admin-client",
+  adminAuthMode: process.env.ADMIN_AUTH_MODE === "local" ? "local" : "keycloak",
   cloudWatchEnabled: process.env.CLOUDWATCH_ENABLED === "true",
   cloudWatchLogGroup: process.env.CLOUDWATCH_LOG_GROUP ?? "/cooksy/identity-service",
   awsRegion: process.env.AWS_REGION ?? "ap-south-1",

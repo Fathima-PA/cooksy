@@ -58,6 +58,11 @@ export default {
           "32px",
           { lineHeight: "36px", letterSpacing: "-0.5px", fontWeight: "700" },
         ],
+        "display-lg": ["44px", { lineHeight: "52px", letterSpacing: "-0.5px", fontWeight: "700" }],
+        "display-lg-mobile": [
+          "32px",
+          { lineHeight: "40px", letterSpacing: "-0.25px", fontWeight: "700" },
+        ],
         "headline-lg": [
           "32px",
           { lineHeight: "40px", letterSpacing: "-0.25px", fontWeight: "600" },

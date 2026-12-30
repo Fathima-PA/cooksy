@@ -49,7 +49,7 @@ export function LoginPage({ portalRole = "CUSTOMER" }: LoginPageProps) {
       });
       localStorage.setItem("cooksy_access_token", data.accessToken);
       localStorage.setItem("cooksy_user", JSON.stringify(data.user));
-      navigate("/dashboard");
+      navigate(data.user.role === "SHOPKEEPER" ? "/shopkeeper/dashboard" : "/dashboard");
     } catch (err) {
       setError(
         err instanceof Error

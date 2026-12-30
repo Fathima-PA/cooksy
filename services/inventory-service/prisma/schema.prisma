@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReservationStatus {
+  RESERVED
+  COMMITTED
+  RELEASED
+}
+
+enum MovementReason {
+  INITIAL
+  RESTOCK
+  ADJUSTMENT
+  RESERVE
+  RELEASE
+  ORDER_COMMIT
+}
+
+model InventoryItem {
+  id               String   @id @default(uuid()) @db.Uuid
+  productVariantId String   @unique @map("product_variant_id") @db.Uuid
+  shopId           String   @map("shop_id") @db.Uuid
+  quantityOnHand   Int      @default(0) @map("quantity_on_hand")
+  quantityReserved Int      @default(0) @map("quantity_reserved")
+  reorderLevel     Int      @default(5) @map("reorder_level")
+  isAvailable      Boolean  @default(true) @map("is_available")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  reservations StockReservation[]
+  movements    StockMovement[]
+
+  @@index([shopId])
+  @@index([isAvailable])
+  @@map("inventory_items")
+}
+
+model StockReservation {
+  id              String            @id @default(uuid()) @db.Uuid
+  inventoryItemId String            @map("inventory_item_id") @db.Uuid
+  orderId         String            @map("order_id") @db.Uuid
+  quantity        Int
+  status          ReservationStatus @default(RESERVED)
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  @@unique([inventoryItemId, orderId])
+  @@index([orderId])
+  @@index([status])
+  @@map("stock_reservations")
+}
+
+model StockMovement {
+  id              String         @id @default(uuid()) @db.Uuid
+  inventoryItemId String         @map("inventory_item_id") @db.Uuid
+  changeQuantity  Int            @map("change_quantity")
+  reason          MovementReason
+  referenceId     String?        @map("reference_id") @db.VarChar(120)
+  note            String?        @db.VarChar(255)
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  @@index([inventoryItemId])
+  @@index([createdAt])
+  @@map("stock_movements")
+}

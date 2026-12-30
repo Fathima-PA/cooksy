@@ -18,6 +18,7 @@ import { AuthService } from "./modules/auth/auth.service";
 import { PrismaAuthRepository } from "./modules/auth/prisma-auth.repository";
 import { PrismaOtpRepository } from "./modules/auth/prisma-otp.repository";
 import { type IKeycloakAuthService, KeycloakAuthService } from "./utils/keycloak-auth.service";
+import { LocalAdminAuthService } from "./utils/local-admin-auth.service";
 import { CryptoOtpManager } from "./utils/otp-manager";
 import {
   CompositeOtpSender,
@@ -69,6 +70,7 @@ export class App {
     this.app.get("/metrics", this.metricsService.getMetricsHandler);
 
     const prismaClient = this.database.getClient();
+    const passwordHasher = new BcryptPasswordHasher();
 
     // Auth module
     const authRepository = new PrismaAuthRepository(prismaClient);
@@ -81,7 +83,7 @@ export class App {
     this.authService = new AuthService(
       authRepository,
       otpRepository,
-      new BcryptPasswordHasher(),
+      passwordHasher,
       new JwtTokenManager(),
       new CryptoOtpManager(),
       new CompositeOtpSender(otpSenders),
@@ -90,9 +92,13 @@ export class App {
     const authController = new AuthController(this.authService);
     this.app.use("/api/v1/auth", createAuthRouter(authController));
 
-    // Admin module (Keycloak OIDC + JWKS)
+    // Admin module (Keycloak OIDC + JWKS or local HS256 JWT when ADMIN_AUTH_MODE=local)
     const adminRepository = new PrismaAdminRepository(prismaClient);
-    this.keycloakAuthService = new KeycloakAuthService();
+    this.keycloakAuthService =
+      env.adminAuthMode === "local"
+        ? new LocalAdminAuthService(prismaClient, passwordHasher)
+        : new KeycloakAuthService();
+    logger.info(`Admin auth mode initialized: ${env.adminAuthMode}`);
     this.adminService = new AdminService(adminRepository, this.keycloakAuthService, logger);
     const adminController = new AdminController(this.adminService);
     const requireKeycloakAdmin = createKeycloakAdminMiddleware(this.keycloakAuthService);

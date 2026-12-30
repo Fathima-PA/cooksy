@@ -22,7 +22,7 @@ jobs:
           BRANCH_NAME="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           echo "Checking branch: $BRANCH_NAME"
           if ! echo "$BRANCH_NAME" | grep -Eq "^(main|develop|(feature|fix|hotfix|chore|docs|refactor)\/[a-z]+(-[a-z]+)*)$"; then
-            echo "::error::Invalid branch name '$BRANCH_NAME'. Expected e.g. feature/identity-setup"
+            echo "::error::Invalid branch name '$BRANCH_NAME'. Expected e.g. feature/marketplace-setup"
             exit 1
           fi
 
@@ -36,10 +36,17 @@ jobs:
           npm ci
           npm --prefix gateway ci
           npm --prefix services/identity-service ci
+          npm --prefix services/marketplace-service ci
+          npm --prefix services/inventory-service ci
+          npm --prefix services/commerce-service ci
           npm --prefix frontend ci
 
-      - name: Generate Prisma Client
-        run: npm --prefix services/identity-service run db:generate
+      - name: Generate Prisma Clients
+        run: |
+          npm --prefix services/identity-service run db:generate
+          npm --prefix services/marketplace-service run db:generate
+          npm --prefix services/inventory-service run db:generate
+          npm --prefix services/commerce-service run db:generate
 
       - name: Validate commit messages
         run: |

@@ -1,0 +1,309 @@
+syntax = "proto3";
+
+package cooksy.marketplace.v1;
+
+service MarketplaceService {
+  // Shop Management
+  rpc UpsertMyShop (UpsertShopRequest) returns (ShopResponse);
+  rpc GetMyShop (EmptyRequest) returns (ShopResponse);
+  rpc UpdateMyShop (UpdateShopRequest) returns (ShopResponse);
+  rpc ListPublicShops (ListPublicShopsRequest) returns (ListShopsResponse);
+  rpc GetPublicShop (ByIdRequest) returns (ShopResponse);
+  rpc AdminListShops (AdminListShopsRequest) returns (ListShopsResponse);
+  rpc AdminUpdateShopStatus (AdminUpdateShopStatusRequest) returns (ShopResponse);
+
+  // Category Management
+  rpc ListCategories (EmptyRequest) returns (ListCategoriesResponse);
+  rpc CreateCategory (CreateCategoryRequest) returns (CategoryResponse);
+
+  // Product & Variant Management
+  rpc CreateProduct (CreateProductRequest) returns (ProductResponse);
+  rpc ListMyProducts (ListShopProductsRequest) returns (ListProductsResponse);
+  rpc GetProductById (ByIdRequest) returns (ProductResponse);
+  rpc UpdateProduct (UpdateProductRequest) returns (ProductResponse);
+  rpc DeleteProduct (ByIdRequest) returns (MessageResponse);
+
+  rpc AddProductVariant (AddVariantRequest) returns (ProductVariantResponse);
+  rpc UpdateProductVariant (UpdateVariantRequest) returns (ProductVariantResponse);
+  rpc DeleteProductVariant (ByIdRequest) returns (MessageResponse);
+  rpc GetVariantById (ByIdRequest) returns (VariantLookupResponse);
+
+  // Product Search, Filtering & Pagination
+  rpc SearchProducts (SearchProductsRequest) returns (ListProductsResponse);
+}
+
+message EmptyRequest {}
+
+message ByIdRequest {
+  string id = 1;
+}
+
+message MessageResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message PaginationMeta {
+  int32 page = 1;
+  int32 limit = 2;
+  int32 total = 3;
+  int32 total_pages = 4;
+}
+
+// ---------- Shop Messages ----------
+message ShopDto {
+  string id = 1;
+  string owner_user_id = 2;
+  string owner_name = 3;
+  string shop_name = 4;
+  string category = 5;
+  string phone = 6;
+  string email = 7;
+  optional string description = 8;
+  string state = 9;
+  string district = 10;
+  string address = 11;
+  string pincode = 12;
+  optional double latitude = 13;
+  optional double longitude = 14;
+  string operating_hours = 15;
+  bool delivery_available = 16;
+  bool pickup_available = 17;
+  double min_order_amount = 18;
+  double delivery_fee = 19;
+  optional string logo_url = 20;
+  optional string cover_image_url = 21;
+  optional string license_doc_url = 22;
+  optional string id_doc_url = 23;
+  optional string storefront_image_url = 24;
+  string status = 25;
+  optional string rejection_reason = 26;
+  bool is_open = 27;
+  string created_at = 28;
+  string updated_at = 29;
+}
+
+message UpsertShopRequest {
+  string owner_name = 1;
+  string shop_name = 2;
+  string category = 3;
+  string phone = 4;
+  string email = 5;
+  optional string description = 6;
+  string state = 7;
+  string district = 8;
+  string address = 9;
+  string pincode = 10;
+  optional double latitude = 11;
+  optional double longitude = 12;
+  optional string operating_hours = 13;
+  optional bool delivery_available = 14;
+  optional bool pickup_available = 15;
+  optional double min_order_amount = 16;
+  optional double delivery_fee = 17;
+  optional string logo_url = 18;
+  optional string cover_image_url = 19;
+  optional string license_doc_url = 20;
+  optional string id_doc_url = 21;
+  optional string storefront_image_url = 22;
+}
+
+message UpdateShopRequest {
+  optional string shop_name = 1;
+  optional string category = 2;
+  optional string phone = 3;
+  optional string email = 4;
+  optional string description = 5;
+  optional string state = 6;
+  optional string district = 7;
+  optional string address = 8;
+  optional string pincode = 9;
+  optional double latitude = 10;
+  optional double longitude = 11;
+  optional string operating_hours = 12;
+  optional bool delivery_available = 13;
+  optional bool pickup_available = 14;
+  optional double min_order_amount = 15;
+  optional double delivery_fee = 16;
+  optional string logo_url = 17;
+  optional string cover_image_url = 18;
+  optional string storefront_image_url = 19;
+  optional bool is_open = 20;
+}
+
+message ShopResponse {
+  ShopDto shop = 1;
+}
+
+message ListPublicShopsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  optional string category = 3;
+  optional string search = 4;
+  optional bool only_open = 5;
+  optional bool delivery_available = 6;
+}
+
+message AdminListShopsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  optional string status = 3;
+  optional string search = 4;
+}
+
+message ListShopsResponse {
+  repeated ShopDto items = 1;
+  PaginationMeta pagination = 2;
+}
+
+message AdminUpdateShopStatusRequest {
+  string shop_id = 1;
+  string status = 2;
+  optional string rejection_reason = 3;
+}
+
+// ---------- Category Messages ----------
+message CategoryDto {
+  string id = 1;
+  string name = 2;
+  string slug = 3;
+  optional string description = 4;
+  optional string image_url = 5;
+  optional string parent_category_id = 6;
+}
+
+message ListCategoriesResponse {
+  repeated CategoryDto items = 1;
+}
+
+message CreateCategoryRequest {
+  string name = 1;
+  optional string description = 2;
+  optional string image_url = 3;
+  optional string parent_category_id = 4;
+}
+
+message CategoryResponse {
+  CategoryDto category = 1;
+}
+
+// ---------- Product & Variant Messages ----------
+message ProductVariantDto {
+  string id = 1;
+  string product_id = 2;
+  string sku = 3;
+  string name = 4;
+  string unit = 5;
+  double price = 6;
+  bool is_active = 7;
+}
+
+message CreateVariantInput {
+  string sku = 1;
+  string name = 2;
+  string unit = 3;
+  double price = 4;
+  optional bool is_active = 5;
+}
+
+message ProductDto {
+  string id = 1;
+  string shop_id = 2;
+  string shop_name = 3;
+  string category_id = 4;
+  string category_name = 5;
+  string name = 6;
+  optional string description = 7;
+  optional string image_url = 8;
+  bool is_active = 9;
+  bool shop_is_open = 10;
+  repeated ProductVariantDto variants = 11;
+  string created_at = 12;
+  string updated_at = 13;
+}
+
+message CreateProductRequest {
+  string category_id = 1;
+  string name = 2;
+  optional string description = 3;
+  optional string image_url = 4;
+  optional bool is_active = 5;
+  repeated CreateVariantInput variants = 6;
+}
+
+message UpdateProductRequest {
+  string id = 1;
+  optional string category_id = 2;
+  optional string name = 3;
+  optional string description = 4;
+  optional string image_url = 5;
+  optional bool is_active = 6;
+}
+
+message AddVariantRequest {
+  string product_id = 1;
+  string sku = 2;
+  string name = 3;
+  string unit = 4;
+  double price = 5;
+  optional bool is_active = 6;
+}
+
+message UpdateVariantRequest {
+  string id = 1;
+  optional string sku = 2;
+  optional string name = 3;
+  optional string unit = 4;
+  optional double price = 5;
+  optional bool is_active = 6;
+}
+
+message ProductResponse {
+  ProductDto product = 1;
+}
+
+message ProductVariantResponse {
+  ProductVariantDto variant = 1;
+}
+
+message VariantLookupResponse {
+  string variant_id = 1;
+  string product_id = 2;
+  string product_name = 3;
+  optional string product_image_url = 4;
+  string variant_name = 5;
+  string sku = 6;
+  string unit = 7;
+  double price = 8;
+  bool variant_active = 9;
+  bool product_active = 10;
+  string shop_id = 11;
+  string shop_name = 12;
+  string shop_status = 13;
+  bool shop_is_open = 14;
+  double shop_delivery_fee = 15;
+  double shop_min_order_amount = 16;
+}
+
+message ListShopProductsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  optional string search = 3;
+}
+
+message SearchProductsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  optional string search = 3;
+  optional string category_id = 4;
+  optional string shop_id = 5;
+  optional double min_price = 6;
+  optional double max_price = 7;
+  optional string sort_by = 8;
+  optional bool only_active = 9;
+}
+
+message ListProductsResponse {
+  repeated ProductDto items = 1;
+  PaginationMeta pagination = 2;
+}

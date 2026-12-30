@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package cooksy.inventory.v1;
+
+service InventoryService {
+  // Shopkeeper Inventory Management
+  rpc UpsertStock (UpsertStockRequest) returns (InventoryItemResponse);
+  rpc AdjustStock (AdjustStockRequest) returns (InventoryItemResponse);
+  rpc GetShopInventory (EmptyRequest) returns (ListInventoryResponse);
+  rpc GetStockMovements (GetMovementsRequest) returns (ListMovementsResponse);
+
+  // Customer / Commerce Stock Lookups
+  rpc GetStockByVariant (ByVariantIdRequest) returns (InventoryItemResponse);
+  rpc GetStockByVariants (ByVariantIdsRequest) returns (ListInventoryResponse);
+
+  // Checkout Reservations (Atomic oversell prevention)
+  rpc ReserveStock (ReserveStockRequest) returns (MessageResponse);
+  rpc ReleaseReservation (OrderRefRequest) returns (MessageResponse);
+  rpc CommitReservation (OrderRefRequest) returns (MessageResponse);
+}
+
+message EmptyRequest {}
+
+message ByVariantIdRequest {
+  string product_variant_id = 1;
+}
+
+message ByVariantIdsRequest {
+  repeated string product_variant_ids = 1;
+}
+
+message OrderRefRequest {
+  string order_id = 1;
+}
+
+message MessageResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message InventoryItemDto {
+  string id = 1;
+  string product_variant_id = 2;
+  string shop_id = 3;
+  int32 quantity_on_hand = 4;
+  int32 quantity_reserved = 5;
+  int32 available_stock = 6;
+  int32 reorder_level = 7;
+  bool is_available = 8;
+  bool is_low_stock = 9;
+  string updated_at = 10;
+}
+
+message InventoryItemResponse {
+  InventoryItemDto item = 1;
+}
+
+message ListInventoryResponse {
+  repeated InventoryItemDto items = 1;
+}
+
+message UpsertStockRequest {
+  string product_variant_id = 1;
+  int32 quantity_on_hand = 2;
+  optional int32 reorder_level = 3;
+  optional bool is_available = 4;
+  optional string note = 5;
+}
+
+message AdjustStockRequest {
+  string product_variant_id = 1;
+  int32 change_quantity = 2;
+  optional string reason = 3;
+  optional string note = 4;
+}
+
+message GetMovementsRequest {
+  string product_variant_id = 1;
+  int32 limit = 2;
+}
+
+message StockMovementDto {
+  string id = 1;
+  string inventory_item_id = 2;
+  int32 change_quantity = 3;
+  string reason = 4;
+  optional string reference_id = 5;
+  optional string note = 6;
+  string created_at = 7;
+}
+
+message ListMovementsResponse {
+  repeated StockMovementDto items = 1;
+}
+
+message ReserveItemInput {
+  string product_variant_id = 1;
+  int32 quantity = 2;
+}
+
+message ReserveStockRequest {
+  string order_id = 1;
+  repeated ReserveItemInput items = 2;
+}

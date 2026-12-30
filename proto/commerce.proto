@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package cooksy.commerce.v1;
+
+service CommerceService {
+  // Shopping Cart (max quantity 5 per cart item)
+  rpc GetCart (EmptyRequest) returns (CartResponse);
+  rpc AddToCart (AddToCartRequest) returns (CartResponse);
+  rpc UpdateCartItem (UpdateCartItemRequest) returns (CartResponse);
+  rpc RemoveFromCart (VariantRefRequest) returns (CartResponse);
+  rpc ClearCart (EmptyRequest) returns (CartResponse);
+
+  // Wishlist (no duplicate entries)
+  rpc GetWishlist (EmptyRequest) returns (WishlistResponse);
+  rpc AddToWishlist (VariantRefRequest) returns (WishlistResponse);
+  rpc RemoveFromWishlist (VariantRefRequest) returns (WishlistResponse);
+}
+
+message EmptyRequest {}
+
+message VariantRefRequest {
+  string product_variant_id = 1;
+}
+
+message AddToCartRequest {
+  string product_variant_id = 1;
+  int32 quantity = 2;
+}
+
+message UpdateCartItemRequest {
+  string product_variant_id = 1;
+  int32 quantity = 2;
+}
+
+message CartItemDto {
+  string id = 1;
+  string product_variant_id = 2;
+  string product_id = 3;
+  string product_name = 4;
+  string variant_name = 5;
+  string unit = 6;
+  optional string product_image_url = 7;
+  string shop_id = 8;
+  string shop_name = 9;
+  double unit_price = 10;
+  int32 quantity = 11;
+  double line_total = 12;
+  int32 available_stock = 13;
+  bool is_available = 14;
+}
+
+message CartResponse {
+  string id = 1;
+  string user_id = 2;
+  repeated CartItemDto items = 3;
+  int32 item_count = 4;
+  double subtotal = 5;
+  double total_amount = 6;
+}
+
+message WishlistItemDto {
+  string id = 1;
+  string product_variant_id = 2;
+  string product_id = 3;
+  string product_name = 4;
+  string variant_name = 5;
+  string unit = 6;
+  optional string product_image_url = 7;
+  string shop_id = 8;
+  string shop_name = 9;
+  double unit_price = 10;
+  int32 available_stock = 11;
+  bool is_available = 12;
+  string created_at = 13;
+}
+
+message WishlistResponse {
+  string id = 1;
+  string user_id = 2;
+  repeated WishlistItemDto items = 3;
+}
