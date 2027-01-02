@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { identityApi } from "../api/identity-api";
 import { Button } from "../components/atoms/Button";
 import { MaterialIcon } from "../components/atoms/MaterialIcon";
@@ -20,10 +20,16 @@ export function AdminUsersPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const roleParam = searchParams.get("role") ?? "";
   const [isEmailVerified, setIsEmailVerified] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    setRole(roleParam);
+    setPage(1);
+  }, [roleParam]);
   const fetchUsers = useCallback(async () => {
     const token = localStorage.getItem("cooksy_admin_token");
     if (!token) {
@@ -100,8 +106,10 @@ export function AdminUsersPage() {
           aria-label="Filter by role"
           value={role}
           onChange={(e) => {
+            const nextRole = e.target.value;
             setPage(1);
-            setRole(e.target.value);
+            setRole(nextRole);
+            setSearchParams(nextRole ? { role: nextRole } : {}, { replace: true });
           }}
           className="rounded-md border border-outline-variant bg-surface-card py-2.5 pl-4 pr-9 font-body text-body-md text-on-surface-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         >

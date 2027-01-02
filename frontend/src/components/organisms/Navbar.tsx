@@ -39,7 +39,8 @@ export function Navbar({
   const homePath = isShopkeeper ? "/shopkeeper/dashboard" : "/dashboard";
 
   const isHomeActive = routeLocation.pathname === homePath;
-  const isShopsActive = routeLocation.pathname === "/shops";
+  const isShopsActive = routeLocation.pathname.startsWith("/shops");
+  const isWishlistActive = routeLocation.pathname === "/wishlist";
 
   const handleSelectLocation = (loc: string) => {
     setInternalLocation(loc);
@@ -191,7 +192,11 @@ export function Navbar({
               <Link
                 to="/wishlist"
                 aria-label="Wishlist"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-on-surface-muted hover:bg-surface-subtle hover:text-primary transition-colors"
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                  isWishlistActive
+                    ? "bg-primary-container text-primary"
+                    : "text-on-surface-muted hover:bg-surface-subtle hover:text-primary"
+                }`}
               >
                 <MaterialIcon name="favorite" />
               </Link>
@@ -252,6 +257,13 @@ export function Navbar({
                 )}
                 {!isShopkeeper && (
                   <>
+                    <Link
+                      to="/account"
+                      onClick={() => setShowProfileMenu(false)}
+                      className="block rounded-md px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-subtle"
+                    >
+                      My Account &amp; Profile
+                    </Link>
                     <Link
                       to="/shops"
                       onClick={() => setShowProfileMenu(false)}
@@ -342,6 +354,13 @@ export function Navbar({
             {!isShopkeeper && (
               <>
                 <Link
+                  to="/account"
+                  onClick={() => setShowMobileMenu(false)}
+                  className="rounded-md px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-subtle"
+                >
+                  My Account
+                </Link>
+                <Link
                   to="/shops"
                   onClick={() => setShowMobileMenu(false)}
                   className={`rounded-md px-3 py-2 font-label text-label-md ${
@@ -355,7 +374,11 @@ export function Navbar({
                 <Link
                   to="/wishlist"
                   onClick={() => setShowMobileMenu(false)}
-                  className="rounded-md px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-subtle"
+                  className={`rounded-md px-3 py-2 font-label text-label-md ${
+                    isWishlistActive
+                      ? "text-primary bg-surface-subtle"
+                      : "text-on-surface hover:bg-surface-subtle"
+                  }`}
                 >
                   Wishlist
                 </Link>

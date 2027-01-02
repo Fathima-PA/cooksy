@@ -29,7 +29,8 @@ export function AdminLoginPage() {
     try {
       const result = await identityApi.adminLogin({ email: email.trim(), password });
       localStorage.setItem("cooksy_admin_token", result.accessToken);
-      navigate("/admin/users");
+      localStorage.setItem("cooksy_admin_email", result.admin.email || email.trim());
+      navigate("/admin/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Admin login failed");
     } finally {

@@ -579,7 +579,7 @@ export function ExploreShopsPage() {
 
                       <button
                         type="button"
-                        onClick={() => navigate(`/dashboard?shopId=${shop.id}#products`)}
+                        onClick={() => navigate(`/shops/${shop.id}`)}
                         className="w-full rounded-md bg-primary py-3 font-label text-label-lg text-on-primary hover:bg-primary-hover transition-colors"
                       >
                         Visit Shop

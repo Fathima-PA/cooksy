@@ -4,11 +4,11 @@ import { marketplaceApi } from "../api/marketplace-api";
 import { Badge } from "../components/atoms/Badge";
 import { Button } from "../components/atoms/Button";
 import { MaterialIcon } from "../components/atoms/MaterialIcon";
-import { AlertBanner } from "../components/molecules/AlertBanner";
 import { Footer } from "../components/organisms/Footer";
 import { Navbar } from "../components/organisms/Navbar";
 import { DashboardTemplate } from "../components/templates/DashboardTemplate";
 import { PORTAL_CONFIG } from "../config/portal-config";
+import { useToast } from "../context/ToastContext";
 import type { PaginationMeta, PublicUser } from "../types/identity";
 import type { CategoryDto, InventoryItemDto, ProductDto, ShopDto } from "../types/marketplace";
 
@@ -107,6 +107,7 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const routeLocation = useLocation();
   const [searchParams] = useSearchParams();
+  const { showToast } = useToast();
   const [user, setUser] = useState<PublicUser | null>(() => readStoredUser());
 
   const [shops, setShops] = useState<ShopDto[]>([]);
@@ -143,8 +144,6 @@ export function DashboardPage() {
 
   const [loading, setLoading] = useState(false);
   const [busyVariantId, setBusyVariantId] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     const token = localStorage.getItem("cooksy_access_token");
@@ -190,15 +189,14 @@ export function DashboardPage() {
       setCartCount(cart.itemCount);
       setWishlistVariantIds(new Set(wishlist.items.map((item) => item.productVariantId)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load marketplace data");
+      showToast(err instanceof Error ? err.message : "Failed to load marketplace data", "error");
     }
-  }, [user]);
+  }, [showToast, user]);
 
   const fetchProducts = useCallback(async () => {
     if (!user || user.role !== "CUSTOMER") return;
 
     setLoading(true);
-    setError("");
     try {
       const res = await marketplaceApi.searchProducts({
         page,
@@ -237,11 +235,21 @@ export function DashboardPage() {
         setStockMap({});
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to search products");
+      showToast(err instanceof Error ? err.message : "Failed to search products", "error");
     } finally {
       setLoading(false);
     }
-  }, [maxPrice, minPrice, page, search, selectedCategoryId, selectedShopId, sortBy, user]);
+  }, [
+    maxPrice,
+    minPrice,
+    page,
+    search,
+    selectedCategoryId,
+    selectedShopId,
+    showToast,
+    sortBy,
+    user,
+  ]);
 
   useEffect(() => {
     void loadInitialMeta();
@@ -264,15 +272,13 @@ export function DashboardPage() {
     const token = localStorage.getItem("cooksy_access_token");
     if (!token) return;
 
-    setError("");
-    setSuccess("");
     setBusyVariantId(variantId);
     try {
       const updatedCart = await marketplaceApi.addToCart(token, variantId, 1);
       setCartCount(updatedCart.itemCount);
-      setSuccess(`Added "${productName}" to your cart!`);
+      showToast(`Added "${productName}" to your cart!`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add item to cart");
+      showToast(err instanceof Error ? err.message : "Could not add item to cart", "error");
     } finally {
       setBusyVariantId(null);
     }
@@ -282,8 +288,6 @@ export function DashboardPage() {
     const token = localStorage.getItem("cooksy_access_token");
     if (!token) return;
 
-    setError("");
-    setSuccess("");
     setBusyVariantId(variantId);
     try {
       const isSaved = wishlistVariantIds.has(variantId);
@@ -291,9 +295,12 @@ export function DashboardPage() {
         ? await marketplaceApi.removeFromWishlist(token, variantId)
         : await marketplaceApi.addToWishlist(token, variantId);
       setWishlistVariantIds(new Set(updated.items.map((item) => item.productVariantId)));
-      setSuccess(isSaved ? "Removed from wishlist." : "Saved to wishlist!");
+      showToast(
+        isSaved ? "Removed from wishlist." : "Saved to wishlist!",
+        isSaved ? "info" : "success",
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update wishlist");
+      showToast(err instanceof Error ? err.message : "Could not update wishlist", "error");
     } finally {
       setBusyVariantId(null);
     }
@@ -301,17 +308,19 @@ export function DashboardPage() {
 
   const handleAiPreview = () => {
     const items = ingredientsInput.trim();
-    setAiPreviewNote(
-      items
-        ? `AI Recipe Service launches in Week 4! We will generate recipes using "${items}" and match missing ingredients with nearby shops.`
-        : "AI Recipe Service launches in Week 4! Enter ingredients like tomato, onion, and potato to preview.",
-    );
+    const note = items
+      ? `AI Recipe Service launches in Week 4! We will generate recipes using "${items}" and match missing ingredients with nearby shops.`
+      : "AI Recipe Service launches in Week 4! Enter ingredients like tomato, onion, and potato to preview.";
+    setAiPreviewNote(note);
+    showToast("AI Recipe Assistant launches in Week 4!", "info");
   };
 
   const handleNewsletterSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (!newsletterEmail.trim()) return;
-    setNewsletterNote(`Thanks for joining Cooksy, ${newsletterEmail.trim()}!`);
+    const msg = `Thanks for joining Cooksy, ${newsletterEmail.trim()}!`;
+    setNewsletterNote(msg);
+    showToast(msg);
     setNewsletterEmail("");
   };
 
@@ -409,14 +418,6 @@ export function DashboardPage() {
             </div>
           </div>
         </section>
-
-        {/* Global Action Alerts */}
-        {(error || success) && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full -my-8">
-            <AlertBanner type="error" message={error} />
-            <AlertBanner type="success" message={success} />
-          </div>
-        )}
 
         {/* SHOP BY CATEGORY */}
         <section
@@ -784,15 +785,20 @@ export function DashboardPage() {
                   >
                     <div className="flex flex-col gap-3">
                       <div className="relative overflow-hidden rounded-lg bg-surface-subtle h-36 flex items-center justify-center">
-                        {product.imageUrl ? (
-                          <img
-                            src={product.imageUrl}
-                            alt={product.name}
-                            className="h-36 w-full object-cover"
-                          />
-                        ) : (
-                          <MaterialIcon name="inventory" className="h-8 w-8 text-primary" />
-                        )}
+                        <Link
+                          to={`/products/${product.id}`}
+                          className="h-36 w-full flex items-center justify-center"
+                        >
+                          {product.imageUrl ? (
+                            <img
+                              src={product.imageUrl}
+                              alt={product.name}
+                              className="h-36 w-full object-cover"
+                            />
+                          ) : (
+                            <MaterialIcon name="inventory" className="h-8 w-8 text-primary" />
+                          )}
+                        </Link>
 
                         <span
                           className={`absolute top-2 left-2 rounded-full px-2 py-0.5 font-label text-label-sm ${
@@ -822,12 +828,18 @@ export function DashboardPage() {
                       </div>
 
                       <div className="flex flex-col gap-1">
-                        <span className="font-label text-label-sm text-primary truncate">
+                        <Link
+                          to={`/shops/${product.shopId}`}
+                          className="font-label text-label-sm text-primary truncate hover:underline"
+                        >
                           {product.shopName}
-                        </span>
-                        <h3 className="font-headline text-title-md text-on-surface-card leading-snug line-clamp-1">
+                        </Link>
+                        <Link
+                          to={`/products/${product.id}`}
+                          className="font-headline text-title-md text-on-surface-card leading-snug line-clamp-1 hover:text-primary transition-colors"
+                        >
                           {product.name}
-                        </h3>
+                        </Link>
                         <span className="font-body text-body-sm text-on-surface-muted">
                           {activeVariant
                             ? `${activeVariant.unit} • ${canBuy ? "In Stock" : "Unavailable"}`

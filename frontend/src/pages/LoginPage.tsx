@@ -153,6 +153,7 @@ export function LoginPage({ portalRole = "CUSTOMER" }: LoginPageProps) {
             variant="secondary"
             type="button"
             onClick={() => setError("Google OAuth coming soon")}
+            className="py-3 gap-3 border-outline-variant hover:border-primary/40 hover:bg-surface-subtle shadow-sm"
           >
             <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path

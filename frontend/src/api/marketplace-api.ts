@@ -126,7 +126,11 @@ class MarketplaceApiClient {
       pagination: res.pagination ?? { page: 1, limit: 12, total: 0, totalPages: 1 },
     };
   }
-
+  public async getPublicShop(shopId: string): Promise<ShopDto> {
+    const res = await this.request<ShopDto>(`/shops/${shopId}`, { method: "GET" });
+    if (!res.data) throw new Error("Shop not found");
+    return res.data;
+  }
   public async adminListShops(
     adminToken: string,
     params: { page?: number; limit?: number; status?: string; search?: string },
@@ -232,6 +236,20 @@ class MarketplaceApiClient {
     return res.data;
   }
 
+  public async updateVariant(
+    token: string,
+    variantId: string,
+    body: { sku?: string; name?: string; unit?: string; price?: number; isActive?: boolean },
+  ): Promise<ProductVariantDto> {
+    const res = await this.request<ProductVariantDto>(`/variants/${variantId}`, {
+      method: "PATCH",
+      headers: this.authHeaders(token),
+      body: JSON.stringify(body),
+    });
+    if (!res.data) throw new Error("Missing updated variant");
+    return res.data;
+  }
+
   public async searchProducts(params: {
     page?: number;
     limit?: number;
@@ -255,12 +273,17 @@ class MarketplaceApiClient {
     const res = await this.request<ProductDto[]>(`/products?${query.toString()}`, {
       method: "GET",
     });
+
     return {
       items: res.data ?? [],
       pagination: res.pagination ?? { page: 1, limit: 12, total: 0, totalPages: 1 },
     };
   }
-
+  public async getProductById(productId: string): Promise<ProductDto> {
+    const res = await this.request<ProductDto>(`/products/${productId}`, { method: "GET" });
+    if (!res.data) throw new Error("Product not found");
+    return res.data;
+  }
   // ---------- Inventory ----------
   public async getShopInventory(token: string): Promise<InventoryItemDto[]> {
     const res = await this.request<InventoryItemDto[]>("/inventory/shop", {

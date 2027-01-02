@@ -50,7 +50,7 @@ export function Button({
           />
         </svg>
       )}
-      <span>{isLoading ? loadingText : children}</span>
+      {isLoading ? <span>{loadingText}</span> : children}
     </button>
   );
 }
